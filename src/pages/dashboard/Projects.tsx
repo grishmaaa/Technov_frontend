@@ -1,58 +1,80 @@
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProjectCard, Project } from "@/components/dashboard/ProjectCard";
-import { PlusCircle, Film, Search, Filter } from "lucide-react";
+import { PlusCircle, Film, Search, Filter, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
+import { SkeletonCard } from "@/components/ui/skeleton";
+import { EmptyState, emptyStates } from "@/components/dashboard/EmptyState";
 
-const mockProjects: Project[] = [
-  {
-    id: "1",
-    title: "The Last Sunset",
-    status: "completed",
-    duration: "1:32",
-    createdAt: "Dec 25, 2024",
-  },
-  {
-    id: "2",
-    title: "Urban Legends: Episode 1",
-    status: "rendering",
-    duration: "2:00",
-    createdAt: "Dec 27, 2024",
-  },
-  {
-    id: "3",
-    title: "Product Launch Trailer",
-    status: "scripted",
-    duration: "0:45",
-    createdAt: "Dec 28, 2024",
-  },
-  {
-    id: "4",
-    title: "Morning Routine Vlog",
-    status: "completed",
-    duration: "1:15",
-    createdAt: "Dec 20, 2024",
-  },
-  {
-    id: "5",
-    title: "Tech Review: AI in 2025",
-    status: "failed",
-    duration: "1:00",
-    createdAt: "Dec 18, 2024",
-  },
-];
+// API placeholder - replace with actual API call
+const fetchProjects = async (): Promise<Project[]> => {
+  await new Promise((r) => setTimeout(r, 1000)); // Simulate network delay
+  return [
+    {
+      id: "1",
+      title: "The Last Sunset",
+      status: "completed",
+      duration: "1:32",
+      createdAt: "Dec 25, 2024",
+    },
+    {
+      id: "2",
+      title: "Urban Legends: Episode 1",
+      status: "rendering",
+      duration: "2:00",
+      createdAt: "Dec 27, 2024",
+    },
+    {
+      id: "3",
+      title: "Product Launch Trailer",
+      status: "scripted",
+      duration: "0:45",
+      createdAt: "Dec 28, 2024",
+    },
+    {
+      id: "4",
+      title: "Morning Routine Vlog",
+      status: "completed",
+      duration: "1:15",
+      createdAt: "Dec 20, 2024",
+    },
+    {
+      id: "5",
+      title: "Tech Review: AI in 2025",
+      status: "failed",
+      duration: "1:00",
+      createdAt: "Dec 18, 2024",
+    },
+  ];
+};
 
 export default function Projects() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    fetchProjects().then((data) => {
+      setProjects(data);
+      setIsLoading(false);
+    });
+  }, []);
+
+  const filteredProjects = projects.filter((project) =>
+    project.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold">My Projects</h1>
           <p className="text-muted-foreground mt-1">Manage and view your film projects</p>
         </div>
-        <Button variant="hero" asChild>
+        <Button variant="hero" asChild className="w-full sm:w-auto transition-transform hover:scale-105 active:scale-95">
           <Link to="/dashboard/create">
             <PlusCircle className="h-4 w-4" />
             Create New Film
@@ -61,13 +83,13 @@ export default function Projects() {
       </div>
 
       {/* Create new card */}
-      <Card variant="interactive" className="border-dashed border-2">
-        <Link to="/dashboard/create">
-          <CardContent className="p-8 flex flex-col items-center justify-center text-center">
-            <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-              <Film className="h-8 w-8 text-primary" />
+      <Card variant="interactive" className="border-dashed border-2 hover-lift card-glow-hover">
+        <Link to="/dashboard/create" className="focus-ring rounded-xl block">
+          <CardContent className="p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+            <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 animate-glow-pulse">
+              <Film className="h-7 w-7 sm:h-8 sm:w-8 text-primary" />
             </div>
-            <h3 className="font-display font-semibold text-lg mb-2">Create Your First Film</h3>
+            <h3 className="font-display font-semibold text-base sm:text-lg mb-2">Create Your First Film</h3>
             <p className="text-muted-foreground text-sm max-w-sm">
               Transform your story into a cinematic video with AI-powered scene generation
             </p>
@@ -76,22 +98,53 @@ export default function Projects() {
       </Card>
 
       {/* Search and filter */}
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
+        <div className="relative flex-1 max-w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search projects..." className="pl-9" variant="glass" />
+          <Input
+            placeholder="Search projects..."
+            className="pl-9 focus-ring"
+            variant="glass"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search projects"
+          />
         </div>
-        <Button variant="outline" size="icon">
+        <Button variant="outline" size="icon" className="w-10 h-10 shrink-0 self-end sm:self-auto focus-ring">
           <Filter className="h-4 w-4" />
+          <span className="sr-only">Filter projects</span>
         </Button>
       </div>
 
       {/* Projects grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {mockProjects.map((project) => (
-          <ProjectCard key={project.id} project={project} />
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
+      ) : filteredProjects.length === 0 ? (
+        searchQuery ? (
+          <EmptyState
+            title="No results found"
+            description={`No projects match "${searchQuery}". Try a different search term.`}
+          />
+        ) : (
+          <EmptyState {...emptyStates.projects} />
+        )
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {filteredProjects.map((project, index) => (
+            <div
+              key={project.id}
+              className="animate-fade-in opacity-0"
+              style={{ animationDelay: `${index * 0.1}s`, animationFillMode: "forwards" }}
+            >
+              <ProjectCard project={project} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

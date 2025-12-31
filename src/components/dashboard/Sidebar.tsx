@@ -4,15 +4,21 @@ import { Button } from "@/components/ui/button";
 import {
   PlusCircle,
   FolderOpen,
-  CreditCard,
   Sparkles,
+  CreditCard,
   Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Menu,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 const navItems = [
   { icon: PlusCircle, label: "New Project", href: "/dashboard/create" },
@@ -22,17 +28,11 @@ const navItems = [
   { icon: Settings, label: "Settings", href: "/dashboard/settings" },
 ];
 
-export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const location = useLocation();
 
   return (
-    <aside
-      className={cn(
-        "fixed left-0 top-0 bottom-0 z-40 flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300",
-        collapsed ? "w-16" : "w-64"
-      )}
-    >
+    <>
       {/* Header */}
       <div className={cn("h-16 flex items-center border-b border-sidebar-border px-4", collapsed && "justify-center")}>
         <Logo size={collapsed ? "sm" : "md"} showText={!collapsed} />
@@ -45,13 +45,14 @@ export function Sidebar() {
             (item.href === "/dashboard" && location.pathname === "/dashboard");
           
           return (
-            <Link key={item.href} to={item.href}>
+            <Link key={item.href} to={item.href} onClick={onNavigate}>
               <Button
                 variant={isActive ? "secondary" : "ghost"}
                 className={cn(
-                  "w-full justify-start gap-3",
+                  "w-full justify-start gap-3 transition-all duration-200 focus-ring",
                   collapsed && "justify-center px-0",
-                  isActive && "bg-sidebar-accent text-sidebar-accent-foreground"
+                  isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+                  !isActive && "hover:translate-x-1"
                 )}
               >
                 <item.icon className="h-5 w-5 shrink-0" />
@@ -65,27 +66,75 @@ export function Sidebar() {
       {/* Footer */}
       <div className="p-4 border-t border-sidebar-border space-y-2">
         {!collapsed && (
-          <div className="mb-4 p-3 rounded-lg bg-sidebar-accent/50 border border-sidebar-border">
+          <div className="mb-4 p-3 rounded-lg bg-sidebar-accent/50 border border-sidebar-border transition-colors hover:bg-sidebar-accent/70">
             <div className="text-xs text-muted-foreground mb-1">Current Plan</div>
             <div className="font-semibold text-sm">Pro</div>
-            <div className="text-xs text-primary mt-1">150s Fast • 60s Quality</div>
+            <div className="text-xs text-primary mt-1">30 Quality videos/mo</div>
           </div>
         )}
-        <Button variant="ghost" className={cn("w-full justify-start gap-3 text-muted-foreground", collapsed && "justify-center px-0")}>
+        <Button 
+          variant="ghost" 
+          className={cn(
+            "w-full justify-start gap-3 text-muted-foreground transition-colors hover:text-destructive", 
+            collapsed && "justify-center px-0"
+          )}
+        >
           <LogOut className="h-5 w-5" />
           {!collapsed && <span>Log out</span>}
         </Button>
       </div>
-
-      {/* Collapse toggle */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute -right-3 top-20 h-6 w-6 rounded-full border border-sidebar-border bg-sidebar"
-        onClick={() => setCollapsed(!collapsed)}
-      >
-        {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
-      </Button>
-    </aside>
+    </>
   );
+}
+
+export function Sidebar() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <>
+      {/* Mobile sidebar trigger - visible on small screens */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="fixed top-4 left-4 z-50 lg:hidden focus-ring"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="w-64 p-0 bg-sidebar border-sidebar-border">
+          <SidebarContent onNavigate={() => setMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      {/* Desktop sidebar - hidden on small screens */}
+      <aside
+        className={cn(
+          "fixed left-0 top-0 bottom-0 z-40 hidden lg:flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300",
+          collapsed ? "w-16" : "w-64"
+        )}
+      >
+        <SidebarContent collapsed={collapsed} />
+
+        {/* Collapse toggle */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute -right-3 top-20 h-6 w-6 rounded-full border border-sidebar-border bg-sidebar transition-transform hover:scale-110 focus-ring"
+          onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
+        </Button>
+      </aside>
+    </>
+  );
+}
+
+export function useSidebarWidth() {
+  // This hook can be used by Dashboard to adjust padding
+  return { desktop: "lg:pl-64", collapsed: "lg:pl-16" };
 }
