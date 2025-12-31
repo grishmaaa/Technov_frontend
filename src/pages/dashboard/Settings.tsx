@@ -5,11 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { User, Mail, Lock, Bell, Trash2, Loader2 } from "lucide-react";
+import { User, Lock, Bell, Trash2, Loader2, Eye, EyeOff, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Settings() {
   const [isLoading, setIsLoading] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [notifications, setNotifications] = useState({
     email: true,
     renderComplete: true,
@@ -28,14 +30,14 @@ export default function Settings() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       <div>
         <h1 className="text-2xl font-display font-bold">Settings</h1>
         <p className="text-muted-foreground mt-1">Manage your account preferences</p>
       </div>
 
       {/* Account info */}
-      <Card variant="glass">
+      <Card variant="glass" className="transition-all hover:border-primary/30">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -48,37 +50,60 @@ export default function Settings() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="firstName">First Name</Label>
-              <Input id="firstName" defaultValue="John" variant="glass" />
+              <Input 
+                id="firstName" 
+                defaultValue="John" 
+                variant="glass" 
+                className="focus-ring transition-all focus:border-primary"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="lastName">Last Name</Label>
-              <Input id="lastName" defaultValue="Doe" variant="glass" />
+              <Input 
+                id="lastName" 
+                defaultValue="Doe" 
+                variant="glass"
+                className="focus-ring transition-all focus:border-primary"
+              />
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" defaultValue="john@example.com" variant="glass" />
+            <Input 
+              id="email" 
+              type="email" 
+              defaultValue="john@example.com" 
+              variant="glass"
+              className="focus-ring transition-all focus:border-primary"
+            />
           </div>
         </CardContent>
         <CardFooter>
-          <Button onClick={handleSave} disabled={isLoading}>
+          <Button 
+            onClick={handleSave} 
+            disabled={isLoading}
+            className="focus-ring transition-transform active:scale-95"
+          >
             {isLoading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (
-              "Save Changes"
+              <>
+                <Check className="h-4 w-4" />
+                Save Changes
+              </>
             )}
           </Button>
         </CardFooter>
       </Card>
 
       {/* Password */}
-      <Card variant="glass">
+      <Card variant="glass" className="transition-all hover:border-primary/30">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -93,24 +118,66 @@ export default function Settings() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="currentPassword">Current Password</Label>
-            <Input id="currentPassword" type="password" placeholder="••••••••" variant="glass" />
+            <div className="relative">
+              <Input 
+                id="currentPassword" 
+                type={showCurrentPassword ? "text" : "password"} 
+                placeholder="••••••••" 
+                variant="glass"
+                className="pr-10 focus-ring transition-all focus:border-primary"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                aria-label={showCurrentPassword ? "Hide password" : "Show password"}
+              >
+                {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="newPassword">New Password</Label>
-            <Input id="newPassword" type="password" placeholder="••••••••" variant="glass" />
+            <div className="relative">
+              <Input 
+                id="newPassword" 
+                type={showNewPassword ? "text" : "password"} 
+                placeholder="••••••••" 
+                variant="glass"
+                className="pr-10 focus-ring transition-all focus:border-primary"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                onClick={() => setShowNewPassword(!showNewPassword)}
+                aria-label={showNewPassword ? "Hide password" : "Show password"}
+              >
+                {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirm New Password</Label>
-            <Input id="confirmPassword" type="password" placeholder="••••••••" variant="glass" />
+            <Input 
+              id="confirmPassword" 
+              type="password" 
+              placeholder="••••••••" 
+              variant="glass"
+              className="focus-ring transition-all focus:border-primary"
+            />
           </div>
         </CardContent>
         <CardFooter>
-          <Button variant="outline">Update Password</Button>
+          <Button variant="outline" className="focus-ring transition-transform active:scale-95">Update Password</Button>
         </CardFooter>
       </Card>
 
       {/* Notifications */}
-      <Card variant="glass">
+      <Card variant="glass" className="transition-all hover:border-primary/30">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -123,7 +190,7 @@ export default function Settings() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between p-2 rounded-lg transition-colors hover:bg-secondary/30">
             <div>
               <div className="font-medium">Email Notifications</div>
               <div className="text-sm text-muted-foreground">Receive email updates</div>
@@ -131,10 +198,11 @@ export default function Settings() {
             <Switch
               checked={notifications.email}
               onCheckedChange={(checked) => setNotifications({ ...notifications, email: checked })}
+              aria-label="Toggle email notifications"
             />
           </div>
           <Separator />
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between p-2 rounded-lg transition-colors hover:bg-secondary/30">
             <div>
               <div className="font-medium">Render Complete</div>
               <div className="text-sm text-muted-foreground">Get notified when renders finish</div>
@@ -142,10 +210,11 @@ export default function Settings() {
             <Switch
               checked={notifications.renderComplete}
               onCheckedChange={(checked) => setNotifications({ ...notifications, renderComplete: checked })}
+              aria-label="Toggle render complete notifications"
             />
           </div>
           <Separator />
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between p-2 rounded-lg transition-colors hover:bg-secondary/30">
             <div>
               <div className="font-medium">Marketing Emails</div>
               <div className="text-sm text-muted-foreground">Receive product updates and tips</div>
@@ -153,13 +222,14 @@ export default function Settings() {
             <Switch
               checked={notifications.marketing}
               onCheckedChange={(checked) => setNotifications({ ...notifications, marketing: checked })}
+              aria-label="Toggle marketing emails"
             />
           </div>
         </CardContent>
       </Card>
 
       {/* Danger zone */}
-      <Card variant="default" className="border-destructive/50">
+      <Card variant="default" className="border-destructive/50 transition-all hover:border-destructive">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-destructive/20 flex items-center justify-center">
@@ -172,14 +242,16 @@ export default function Settings() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between p-4 rounded-lg bg-destructive/10 border border-destructive/20">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-lg bg-destructive/10 border border-destructive/20 gap-4">
             <div>
               <div className="font-medium">Delete Account</div>
               <div className="text-sm text-muted-foreground">
                 Permanently delete your account and all data
               </div>
             </div>
-            <Button variant="destructive">Delete Account</Button>
+            <Button variant="destructive" className="w-full sm:w-auto focus-ring transition-transform active:scale-95">
+              Delete Account
+            </Button>
           </div>
         </CardContent>
       </Card>
