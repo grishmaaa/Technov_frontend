@@ -6,11 +6,11 @@ import { Link } from "react-router-dom";
 const plans = [
   {
     name: "Basic",
-    price: "$19",
+    price: "$299.99",
     period: "/month",
-    description: "Perfect for hobbyists and experimentation",
+    description: "Perfect for creators getting started",
     features: [
-      "3 Fast renders per day",
+      "30 Fast renders per month",
       "Up to 90 second videos",
       "720p export quality",
       "Basic scene editing",
@@ -21,11 +21,11 @@ const plans = [
   },
   {
     name: "Pro",
-    price: "$49",
+    price: "$769.99",
     period: "/month",
     description: "For serious creators and professionals",
     features: [
-      "3 Fast + 2 Quality renders/day",
+      "30 Quality renders per month",
       "Up to 120 second videos",
       "1080p export quality",
       "Advanced scene control",
