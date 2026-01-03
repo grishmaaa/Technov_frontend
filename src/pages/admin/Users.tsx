@@ -42,6 +42,18 @@ interface User {
   createdAt: string;
 }
 
+// Mock data for UI preview
+const MOCK_USERS: User[] = [
+  { id: "1", email: "admin@aicinema.io", plan: "elite", credits: 500, role: "admin", createdAt: "2024-12-01T10:00:00Z" },
+  { id: "2", email: "john.doe@example.com", plan: "basic", credits: 50, role: "user", createdAt: "2024-12-15T14:30:00Z" },
+  { id: "3", email: "jane.smith@example.com", plan: "elite", credits: 320, role: "user", createdAt: "2025-01-02T09:15:00Z" },
+  { id: "4", email: "filmmaker@studio.com", plan: "basic", credits: 0, role: "user", createdAt: "2024-11-20T16:45:00Z" },
+  { id: "5", email: "creator@youtube.com", plan: "elite", credits: 150, role: "user", createdAt: "2024-10-05T11:00:00Z" },
+  { id: "6", email: "director@hollywood.com", plan: "basic", credits: 25, role: "user", createdAt: "2025-01-01T08:00:00Z" },
+];
+
+const USE_MOCK_DATA = true; // Set to false when backend is ready
+
 export default function AdminUsers() {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -62,6 +74,14 @@ export default function AdminUsers() {
   }, []);
 
   const checkAdminAndFetchUsers = async () => {
+    // Use mock data for UI preview
+    if (USE_MOCK_DATA) {
+      setIsAdmin(true);
+      setUsers(MOCK_USERS);
+      setIsLoading(false);
+      return;
+    }
+
     try {
       // First check if user is admin
       const meResponse = await api.get('/auth/me');
