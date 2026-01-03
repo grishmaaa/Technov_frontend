@@ -105,12 +105,18 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
   );
 }
 
+// Mock mode for UI preview - set to false when backend is ready
+const USE_MOCK_ADMIN = true;
+
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(USE_MOCK_ADMIN);
 
   useEffect(() => {
+    // Skip API call in mock mode
+    if (USE_MOCK_ADMIN) return;
+    
     // Check if user is admin
     const checkAdminStatus = async () => {
       try {
