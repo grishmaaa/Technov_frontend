@@ -13,7 +13,7 @@ import { Link } from "react-router-dom";
 export interface Project {
   id: string;
   title: string;
-  status: "scripted" | "rendering" | "completed" | "failed";
+  status: "draft" | "scripted" | "rendering" | "completed" | "failed" | "generating";
   duration: string;
   createdAt: string;
   thumbnail?: string;
@@ -24,8 +24,10 @@ interface ProjectCardProps {
 }
 
 const statusConfig = {
+  draft: { label: "Draft", variant: "queued" as const },
   scripted: { label: "Scripted", variant: "queued" as const },
   rendering: { label: "Rendering", variant: "rendering" as const },
+  generating: { label: "Generating", variant: "rendering" as const },
   completed: { label: "Completed", variant: "completed" as const },
   failed: { label: "Failed", variant: "failed" as const },
 };
@@ -38,9 +40,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
       {/* Thumbnail */}
       <div className="relative aspect-video bg-muted overflow-hidden">
         {project.thumbnail ? (
-          <img 
-            src={project.thumbnail} 
-            alt={project.title} 
+          <img
+            src={project.thumbnail}
+            alt={project.title}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
           />
@@ -51,9 +53,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
         )}
         {project.status === "completed" && (
           <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-2">
-            <Button 
-              size="sm" 
-              variant="secondary" 
+            <Button
+              size="sm"
+              variant="secondary"
               asChild
               className="transition-transform hover:scale-105"
             >
@@ -62,8 +64,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
                 View
               </Link>
             </Button>
-            <Button 
-              size="sm" 
+            <Button
+              size="sm"
               variant="outline"
               className="transition-transform hover:scale-105"
               aria-label="Download video"
@@ -88,7 +90,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm sm:text-base truncate">{project.title}</h3>
+            <h3 className="font-semibold text-sm sm:text-base truncate">
+              {project.title} <span className="text-xs text-red-500 font-mono">[{String(project.id)}]</span>
+            </h3>
             <div className="flex items-center gap-3 sm:gap-4 mt-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
@@ -103,9 +107,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-8 w-8 focus-ring shrink-0"
                 aria-label="More options"
               >
@@ -113,13 +117,17 @@ export function ProjectCard({ project }: ProjectCardProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="cursor-pointer">
-                <Play className="h-4 w-4 mr-2" />
-                View
+              <DropdownMenuItem asChild className="cursor-pointer">
+                <Link to={`/dashboard/video/${project.id}`}>
+                  <Play className="h-4 w-4 mr-2" />
+                  View
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer">
-                <Edit className="h-4 w-4 mr-2" />
-                Re-edit
+              <DropdownMenuItem asChild className="cursor-pointer">
+                <Link to={`/dashboard/video/${project.id}`}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  Re-edit
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer">
                 <Download className="h-4 w-4 mr-2" />

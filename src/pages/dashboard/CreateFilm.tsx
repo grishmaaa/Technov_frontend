@@ -15,6 +15,7 @@ import {
 import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { api } from "@/lib/api";
 
 type Step = "story" | "scenes" | "rendering";
 
@@ -77,20 +78,48 @@ export default function CreateFilm() {
 
   const handleStartRendering = async () => {
     setCurrentStep("rendering");
-    toast({
-      title: "Rendering started",
-      description: "Your film is being generated. This may take a few minutes.",
-    });
-    // Simulate rendering progress
-    for (let i = 0; i <= 100; i += 5) {
-      await new Promise((r) => setTimeout(r, 300));
-      setRenderProgress(i);
+    setRenderProgress(0);
+
+    try {
+      // 1. Create Project
+      const projectRes = await api.post('/projects', {
+        title: `Project ${new Date().toLocaleDateString()}`,
+        description: story.substring(0, 200) // First 200 chars as description
+      });
+
+      const projectId = projectRes.data.id;
+
+      // 2. Add Scenes
+      const totalScenes = scenes.length;
+      let completed = 0;
+
+      for (const scene of scenes) {
+        await api.post(`/api/projects/${projectId}/scenes`, {
+          promptText: scene.description,
+          duration: parseInt(scene.duration.replace(/\D/g, '')) || 5,
+          orderIndex: scene.number - 1
+        });
+
+        completed++;
+        setRenderProgress(Math.round((completed / totalScenes) * 100));
+      }
+
+      toast({
+        title: "Project created!",
+        description: "Your film project has been saved successfully.",
+      });
+
+      navigate(`/dashboard/video/${projectId}`);
+
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Creation failed",
+        description: error.response?.data?.error || "Failed to save project"
+      });
+      setCurrentStep("scenes"); // Go back
     }
-    toast({
-      title: "Rendering complete!",
-      description: "Your film is ready to view.",
-    });
-    navigate("/dashboard/video/new");
   };
 
   const removeScene = (id: string) => {
@@ -127,17 +156,15 @@ export default function CreateFilm() {
           return (
             <div key={step.key} className="flex items-center flex-1 sm:flex-none">
               <div
-                className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg transition-all duration-300 flex-1 sm:flex-none ${
-                  isCurrent
-                    ? "bg-primary text-primary-foreground"
-                    : isCompleted
+                className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg transition-all duration-300 flex-1 sm:flex-none ${isCurrent
+                  ? "bg-primary text-primary-foreground"
+                  : isCompleted
                     ? "bg-success/20 text-success"
                     : "bg-secondary text-muted-foreground"
-                }`}
+                  }`}
               >
-                <span className={`w-5 h-5 rounded-full border flex items-center justify-center text-xs shrink-0 ${
-                  isCurrent ? "border-primary-foreground" : isCompleted ? "border-success" : "border-muted-foreground"
-                }`}>
+                <span className={`w-5 h-5 rounded-full border flex items-center justify-center text-xs shrink-0 ${isCurrent ? "border-primary-foreground" : isCompleted ? "border-success" : "border-muted-foreground"
+                  }`}>
                   {isCompleted ? (
                     <Check className="h-3 w-3" />
                   ) : (
@@ -299,9 +326,9 @@ export default function CreateFilm() {
                 <ArrowLeft className="h-4 w-4" />
                 Back to Story
               </Button>
-              <Button 
-                variant="hero" 
-                size="lg" 
+              <Button
+                variant="hero"
+                size="lg"
                 onClick={handleStartRendering}
                 disabled={scenes.length === 0}
                 className="transition-transform active:scale-95"
@@ -340,19 +367,19 @@ export default function CreateFilm() {
                 const status = sceneProgress >= 100 ? "done" : sceneProgress > 0 ? "rendering" : "queued";
 
                 return (
-                  <div 
-                    key={scene.id} 
+                  <div
+                    key={scene.id}
                     className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-3 rounded-lg bg-secondary/30 transition-colors"
                   >
                     <div className="w-full sm:w-20 text-sm font-medium">Scene {index + 1}</div>
                     <div className="flex-1 w-full">
-                      <Progress 
-                        value={sceneProgress} 
-                        progressSize="sm" 
-                        indicatorColor={status === "done" ? "success" : "default"} 
+                      <Progress
+                        value={sceneProgress}
+                        progressSize="sm"
+                        indicatorColor={status === "done" ? "success" : "default"}
                       />
                     </div>
-                    <Badge 
+                    <Badge
                       variant={status === "done" ? "completed" : status === "rendering" ? "rendering" : "queued"}
                       className="shrink-0"
                     >

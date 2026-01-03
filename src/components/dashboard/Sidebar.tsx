@@ -41,9 +41,9 @@ function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-1">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.href || 
+          const isActive = location.pathname === item.href ||
             (item.href === "/dashboard" && location.pathname === "/dashboard");
-          
+
           return (
             <Link key={item.href} to={item.href} onClick={onNavigate}>
               <Button
@@ -72,12 +72,23 @@ function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean
             <div className="text-xs text-primary mt-1">30 Quality videos/mo</div>
           </div>
         )}
-        <Button 
-          variant="ghost" 
+        <Button
+          variant="ghost"
           className={cn(
-            "w-full justify-start gap-3 text-muted-foreground transition-colors hover:text-destructive", 
+            "w-full justify-start gap-3 text-muted-foreground transition-colors hover:text-destructive",
             collapsed && "justify-center px-0"
           )}
+          onClick={async () => {
+            // In Phase 3 we will move this to a hook
+            try {
+              // Using relative path for proxy
+              await fetch('/api/logout.php');
+              localStorage.removeItem('user');
+              window.location.href = '/login';
+            } catch (e) {
+              console.error("Logout failed", e);
+            }
+          }}
         >
           <LogOut className="h-5 w-5" />
           {!collapsed && <span>Log out</span>}

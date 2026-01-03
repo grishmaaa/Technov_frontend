@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import {
   Play,
   Pause,
@@ -13,8 +16,10 @@ import {
   Gem,
   Share2,
   ChevronLeft,
+  Trash2,
+  ArrowUp,
+  ArrowDown
 } from "lucide-react";
-import { Link } from "react-router-dom";
 
 // API placeholder - video data
 interface VideoData {
@@ -22,38 +27,157 @@ interface VideoData {
   title: string;
   duration: string;
   status: string;
-  scenes: { number: number; duration: string; description: string }[];
+  scenes: { id: string; number: number; duration: string; description: string }[];
   creditUsage: { fast: number; quality: number };
 }
 
-const mockVideoData: VideoData = {
-  id: "new",
-  title: "The Last Sunset",
-  duration: "1:32",
-  status: "completed",
-  scenes: [
-    { number: 1, duration: "8s", description: "Establishing shot of the city skyline" },
-    { number: 2, duration: "6s", description: "Protagonist walking through market" },
-    { number: 3, duration: "10s", description: "Close-up of weathered hand" },
-    { number: 4, duration: "12s", description: "Tracking through alleyways" },
-    { number: 5, duration: "8s", description: "Final confrontation scene" },
-  ],
-  creditUsage: { fast: 45, quality: 47 },
-};
-
 export default function VideoPlayer() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [isPlaying, setIsPlaying] = useState(false);
-  const [videoData] = useState<VideoData>(mockVideoData);
+  const [videoData, setVideoData] = useState<VideoData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorDetails, setErrorDetails] = useState<any>(null);
+
+  const fetchProject = async () => {
+    if (!id) return;
+    setIsLoading(true);
+    try {
+      const response = await api.get(`/projects/${id}`);
+      const data = response.data;
+
+      // Map backend data to frontend interface
+      setVideoData({
+        id: data.id,
+        title: data.title,
+        duration: `${data.scenes?.length || 0} scenes`,
+        status: data.status,
+        scenes: (data.scenes || []).map((s: any, idx: number) => ({
+          id: s.id,
+          number: s.orderIndex + 1,
+          duration: s.duration + "s",
+          description: s.promptText
+        })),
+        creditUsage: { fast: 0, quality: 0 }
+      });
+    } catch (error: any) {
+      console.error("Failed to load project", error);
+      if (error.response && error.response.data) {
+        setErrorDetails(error.response.data);
+      } else {
+        setErrorDetails({ message: error.message });
+      }
+      toast({
+        title: "Error",
+        description: "Failed to load project details.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProject();
+  }, [id]);
+
+  const handleDeleteProject = async () => {
+    if (!confirm("Are you sure you want to delete this project? This cannot be undone.")) return;
+
+    try {
+      await api.delete(`/projects/${id}`);
+      toast({ title: "Project deleted", description: "The project has been permanently removed." });
+      navigate("/dashboard");
+    } catch (error) {
+      console.error("Delete failed", error);
+      toast({ title: "Delete failed", description: "Could not delete project.", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteScene = async (sceneId: string) => {
+    if (!confirm("Delete this scene?")) return;
+
+    try {
+      await api.delete(`/api/scenes/${sceneId}`);
+      toast({ title: "Scene deleted" });
+      fetchProject(); // Refresh list
+    } catch (error) {
+      console.error("Delete scene failed", error);
+      toast({ title: "Delete failed", description: "Could not delete scene.", variant: "destructive" });
+    }
+  };
+
+  const handleMoveScene = async (index: number, direction: 'up' | 'down') => {
+    if (!videoData) return;
+    const newScenes = [...videoData.scenes];
+
+    if (direction === 'up' && index > 0) {
+      [newScenes[index], newScenes[index - 1]] = [newScenes[index - 1], newScenes[index]];
+    } else if (direction === 'down' && index < newScenes.length - 1) {
+      [newScenes[index], newScenes[index + 1]] = [newScenes[index + 1], newScenes[index]];
+    } else {
+      return;
+    }
+
+    // Optimistically update UI
+    setVideoData({ ...videoData, scenes: newScenes });
+
+    // Send new order to backend by updating each scene's orderIndex
+    try {
+      for (let i = 0; i < newScenes.length; i++) {
+        await api.put(`/api/scenes/${newScenes[i].id}`, { orderIndex: i });
+      }
+    } catch (error) {
+      console.error("Reorder failed", error);
+      toast({ title: "Reorder failed", variant: "destructive" });
+      fetchProject(); // Revert
+    }
+  };
+
+  if (isLoading) return <div className="p-8 text-center animate-pulse">Loading project...</div>;
+  if (!videoData) {
+    return (
+      <div className="p-8 text-center text-muted-foreground flex flex-col items-center">
+        <h2 className="text-2xl font-bold text-destructive mb-4">Project Load Failed</h2>
+        <p className="mb-4">We could not find the project you are looking for.</p>
+
+        {errorDetails && (
+          <div className="bg-slate-900 text-slate-50 p-6 rounded-lg font-mono text-sm max-w-lg w-full text-left">
+            <p className="font-bold border-b border-slate-700 pb-2 mb-2">Debug Information</p>
+            <div className="space-y-1">
+              <p><span className="text-slate-400">URL Parameter ID:</span> <span className="text-yellow-400">"{id}"</span></p>
+              <p><span className="text-slate-400">Backend Error:</span> <span className="text-red-400">"{errorDetails.error}"</span></p>
+              {errorDetails.debug_id !== undefined && <p><span className="text-slate-400">Backend Received ID:</span> <span className="text-blue-400">"{errorDetails.debug_id}"</span></p>}
+              {errorDetails.debug_user !== undefined && <p><span className="text-slate-400">Current User ID:</span> <span className="text-blue-400">"{errorDetails.debug_user}"</span></p>}
+              {errorDetails.debug_count !== undefined && <p><span className="text-slate-400">DB Match Count:</span> <span className="text-blue-400">{errorDetails.debug_count}</span></p>}
+            </div>
+            <p className="mt-4 text-xs text-slate-500 italic">Please share this screenshot with support.</p>
+          </div>
+        )}
+
+        <Button asChild className="mt-8">
+          <Link to="/dashboard">Back to Dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 animate-fade-in">
       {/* Back button */}
-      <Button variant="ghost" asChild className="focus-ring">
-        <Link to="/dashboard">
-          <ChevronLeft className="h-4 w-4" />
-          Back to Projects
-        </Link>
-      </Button>
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" asChild className="focus-ring">
+          <Link to="/dashboard">
+            <ChevronLeft className="h-4 w-4" />
+            Back to Projects
+          </Link>
+        </Button>
+        <Button variant="destructive" size="sm" onClick={handleDeleteProject}>
+          <Trash2 className="h-4 w-4 mr-2" />
+          Delete Project
+        </Button>
+      </div>
 
       <div className="grid lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Video player */}
@@ -127,9 +251,9 @@ export default function VideoPlayer() {
               { icon: Palette, label: "Change Style", sub: "Try different looks" },
               { icon: RefreshCw, label: "Generate Again", sub: "New variation" },
             ].map((item, index) => (
-              <Card 
+              <Card
                 key={index}
-                variant="interactive" 
+                variant="interactive"
                 className="p-3 sm:p-4 text-center hover-lift card-glow-hover cursor-pointer focus-ring"
                 tabIndex={0}
                 role="button"
@@ -174,21 +298,29 @@ export default function VideoPlayer() {
               <CardTitle className="text-lg">Scene Breakdown</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {videoData.scenes.map((scene) => (
+              {videoData.scenes.map((scene, index) => (
                 <div
-                  key={scene.number}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/30 transition-colors cursor-pointer"
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Scene ${scene.number}: ${scene.description}`}
+                  key={scene.id}
+                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/30 transition-colors group"
                 >
+                  <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => handleMoveScene(index, 'up')}>
+                      <ArrowUp className="h-3 w-3" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => handleMoveScene(index, 'down')}>
+                      <ArrowDown className="h-3 w-3" />
+                    </Button>
+                  </div>
                   <Badge variant="outline" className="shrink-0">
-                    {scene.number}
+                    {index + 1}
                   </Badge>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm truncate">{scene.description}</div>
                     <div className="text-xs text-muted-foreground">{scene.duration}</div>
                   </div>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive" onClick={() => handleDeleteScene(scene.id)}>
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
                 </div>
               ))}
             </CardContent>

@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Logo } from "@/components/Logo";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { api } from "@/lib/api";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -19,17 +20,36 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    
-    // Simulate login
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Welcome back!",
-      description: "You've been logged in successfully.",
-    });
-    
-    navigate("/dashboard");
-    setIsLoading(false);
+
+    try {
+      // Node.js backend returns JWT tokens
+      const response = await api.post('/auth/login', {
+        email,
+        password
+      });
+
+      // Store tokens and user data
+      const { accessToken, refreshToken, user } = response.data;
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      localStorage.setItem('user', JSON.stringify(user));
+
+      toast({
+        title: "Welcome back!",
+        description: "You've been logged in successfully.",
+      });
+
+      navigate("/dashboard");
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Login failed",
+        description: error.response?.data?.error || "Invalid credentials",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

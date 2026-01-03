@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,7 +26,7 @@ export default function Signup() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (password !== confirmPassword) {
       toast({
         title: "Passwords don't match",
@@ -36,17 +37,34 @@ export default function Signup() {
     }
 
     setIsLoading(true);
-    
-    // Simulate signup
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Account created!",
-      description: "Welcome to CinemaAI. Let's create your first film.",
-    });
-    
-    navigate("/dashboard");
-    setIsLoading(false);
+
+    try {
+      const response = await api.post('/auth/register', {
+        email,
+        password
+      });
+
+      // Store tokens and user data
+      const { accessToken, refreshToken, user } = response.data;
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      localStorage.setItem('user', JSON.stringify(user));
+
+      toast({
+        title: "Account created!",
+        description: "Welcome to CinemaAI. Let's create your first film.",
+      });
+
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Registration failed",
+        description: error.response?.data?.error || "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

@@ -7,47 +7,26 @@ import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState, emptyStates } from "@/components/dashboard/EmptyState";
+import { api } from "@/lib/api";
 
-// API placeholder - replace with actual API call
 const fetchProjects = async (): Promise<Project[]> => {
-  await new Promise((r) => setTimeout(r, 1000)); // Simulate network delay
-  return [
-    {
-      id: "1",
-      title: "The Last Sunset",
-      status: "completed",
-      duration: "1:32",
-      createdAt: "Dec 25, 2024",
-    },
-    {
-      id: "2",
-      title: "Urban Legends: Episode 1",
-      status: "rendering",
-      duration: "2:00",
-      createdAt: "Dec 27, 2024",
-    },
-    {
-      id: "3",
-      title: "Product Launch Trailer",
-      status: "scripted",
-      duration: "0:45",
-      createdAt: "Dec 28, 2024",
-    },
-    {
-      id: "4",
-      title: "Morning Routine Vlog",
-      status: "completed",
-      duration: "1:15",
-      createdAt: "Dec 20, 2024",
-    },
-    {
-      id: "5",
-      title: "Tech Review: AI in 2025",
-      status: "failed",
-      duration: "1:00",
-      createdAt: "Dec 18, 2024",
-    },
-  ];
+  try {
+    const response = await api.get('/projects');
+    if (!response.data) return [];
+
+    // Map backend response to frontend Project type
+    return response.data.map((p: any) => ({
+      id: p.id,
+      title: p.title,
+      status: p.status,
+      duration: p.finalVideoUrl ? "N/A" : "Draft",
+      createdAt: new Date(p.createdAt).toLocaleDateString(),
+      thumbnail: p.finalVideoUrl || undefined
+    }));
+  } catch (error) {
+    console.error("Failed to fetch projects:", error);
+    return [];
+  }
 };
 
 export default function Projects() {
@@ -81,6 +60,13 @@ export default function Projects() {
           </Link>
         </Button>
       </div>
+
+      {projects.length > 0 && (
+        <div className="bg-slate-900 text-green-400 p-4 rounded text-xs font-mono overflow-auto max-h-40">
+          <strong>DEBUG DATA:</strong>
+          <pre>{JSON.stringify(projects[0], null, 2)}</pre>
+        </div>
+      )}
 
       {/* Create new card */}
       <Card variant="interactive" className="border-dashed border-2 hover-lift card-glow-hover">
