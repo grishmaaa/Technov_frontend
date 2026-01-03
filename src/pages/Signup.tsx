@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Logo } from "@/components/Logo";
 import { Eye, EyeOff, Loader2, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -39,23 +40,21 @@ export default function Signup() {
     setIsLoading(true);
 
     try {
-      const response = await api.post('/auth/register', {
+      await api.post('/auth/register', {
         email,
         password
       });
 
-      // Store tokens and user data
-      const { accessToken, refreshToken, user } = response.data;
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', refreshToken);
-      localStorage.setItem('user', JSON.stringify(user));
+      // Store email for verification page
+      localStorage.setItem('pendingVerificationEmail', email);
 
       toast({
         title: "Account created!",
-        description: "Welcome to CinemaAI. Let's create your first film.",
+        description: "Please check your email to verify your account.",
       });
 
-      navigate("/dashboard");
+      // Redirect to verification pending page
+      navigate("/verify-email");
     } catch (error: any) {
       toast({
         title: "Registration failed",
@@ -154,6 +153,18 @@ export default function Signup() {
                   "Create account"
                 )}
               </Button>
+
+              <div className="relative w-full">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                </div>
+              </div>
+
+              <GoogleLoginButton className="w-full" />
+
               <p className="text-sm text-muted-foreground text-center">
                 Already have an account?{" "}
                 <Link to="/login" className="text-primary hover:underline font-medium">
