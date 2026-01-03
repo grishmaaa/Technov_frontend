@@ -10,6 +10,8 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import VerifyEmailPending from "./pages/VerifyEmailPending";
+import VerifyEmailToken from "./pages/VerifyEmailToken";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/dashboard/Projects";
 import CreateFilm from "./pages/dashboard/CreateFilm";
@@ -35,6 +37,8 @@ const App = () => (
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmailPending />} />
+          <Route path="/verify-email/:token" element={<VerifyEmailToken />} />
           
           {/* Dashboard routes */}
           <Route path="/dashboard" element={<Dashboard />}>

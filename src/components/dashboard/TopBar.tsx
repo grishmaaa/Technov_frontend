@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Bell, Zap, Gem, User } from "lucide-react";
+import { Zap, Gem, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,10 +8,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { NotificationsDropdown } from "@/components/notifications/NotificationsDropdown";
+import { useGoogleAuthRedirect } from "@/hooks/useGoogleAuthRedirect";
 
 export function TopBar() {
   const user = JSON.parse(localStorage.getItem('user') || '{"name": "User", "email": "user@example.com"}');
+  const navigate = useNavigate();
+
+  // Handle Google OAuth redirect tokens
+  useGoogleAuthRedirect();
+
+  const handleLogout = () => {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
 
   return (
     <header className="h-16 border-b border-border bg-card/50 backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30">
@@ -34,10 +46,7 @@ export function TopBar() {
           </div>
         </div>
 
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 focus-ring">
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1 right-1 h-2 w-2 bg-primary rounded-full animate-pulse" />
-        </Button>
+        <NotificationsDropdown />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -47,7 +56,7 @@ export function TopBar() {
               </div>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-56 bg-card border-border">
             <DropdownMenuLabel>
               <div className="flex flex-col">
                 <span>{user.name}</span>
@@ -58,7 +67,7 @@ export function TopBar() {
             <DropdownMenuItem asChild>
               <Link to="/dashboard/settings">Settings</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive">
+            <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>
