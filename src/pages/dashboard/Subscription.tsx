@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { initiatePayment, openRazorpayCheckout } from "@/lib/payment";
 
 export default function Subscription() {
-  const [currentPlan, setCurrentPlan] = useState("basic");
+  const [currentPlan, setCurrentPlan] = useState<string>("basic");
   const [credits, setCredits] = useState(100);
   const [isLoading, setIsLoading] = useState(true);
   const [upgrading, setUpgrading] = useState(false);
@@ -20,7 +20,7 @@ export default function Subscription() {
     const fetchUserData = async () => {
       try {
         const response = await api.get('/auth/me');
-        setCurrentPlan(response.data.plan);
+        setCurrentPlan(response.data.plan || "basic");
         setCredits(response.data.credits);
       } catch (error) {
         console.error('Failed to fetch user data', error);
@@ -150,7 +150,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)} Plan
+                  {(currentPlan || "basic").charAt(0).toUpperCase() + (currentPlan || "basic").slice(1)} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
