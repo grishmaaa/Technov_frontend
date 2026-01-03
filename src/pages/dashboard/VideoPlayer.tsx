@@ -27,6 +27,7 @@ interface VideoData {
   title: string;
   duration: string;
   status: string;
+  finalVideoUrl?: string;
   scenes: { id: string; number: number; duration: string; description: string }[];
   creditUsage: { fast: number; quality: number };
 }
@@ -53,6 +54,7 @@ export default function VideoPlayer() {
         title: data.title,
         duration: `${data.scenes?.length || 0} scenes`,
         status: data.status,
+        finalVideoUrl: data.finalVideoUrl || undefined,
         scenes: (data.scenes || []).map((s: any, idx: number) => ({
           id: s.id,
           number: s.orderIndex + 1,
@@ -132,6 +134,38 @@ export default function VideoPlayer() {
       console.error("Reorder failed", error);
       toast({ title: "Reorder failed", variant: "destructive" });
       fetchProject(); // Revert
+    }
+  };
+
+  const handleDownload = () => {
+    if (!videoData?.finalVideoUrl) {
+      toast({
+        variant: "destructive",
+        title: "Download unavailable",
+        description: "No video file available for this project.",
+      });
+      return;
+    }
+
+    try {
+      const link = document.createElement('a');
+      link.href = videoData.finalVideoUrl;
+      link.download = `${videoData.title.replace(/[^a-z0-9]/gi, '_')}.mp4`;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "Download started",
+        description: "Your video is being downloaded.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Download failed",
+        description: "Failed to download the video. Please try again.",
+      });
     }
   };
 
@@ -237,7 +271,12 @@ export default function VideoPlayer() {
                 <Share2 className="h-4 w-4" />
                 <span className="sm:inline">Share</span>
               </Button>
-              <Button variant="hero" className="flex-1 sm:flex-none transition-transform hover:scale-105">
+              <Button 
+                variant="hero" 
+                className="flex-1 sm:flex-none transition-transform hover:scale-105"
+                onClick={handleDownload}
+                disabled={!videoData.finalVideoUrl}
+              >
                 <Download className="h-4 w-4" />
                 <span className="sm:inline">Download</span>
               </Button>

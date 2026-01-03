@@ -21,7 +21,8 @@ const fetchProjects = async (): Promise<Project[]> => {
       status: p.status,
       duration: p.finalVideoUrl ? "N/A" : "Draft",
       createdAt: new Date(p.createdAt).toLocaleDateString(),
-      thumbnail: p.finalVideoUrl || undefined
+      thumbnail: p.finalVideoUrl || undefined,
+      finalVideoUrl: p.finalVideoUrl || undefined
     }));
   } catch (error) {
     console.error("Failed to fetch projects:", error);
@@ -61,12 +62,6 @@ export default function Projects() {
         </Button>
       </div>
 
-      {projects.length > 0 && (
-        <div className="bg-slate-900 text-green-400 p-4 rounded text-xs font-mono overflow-auto max-h-40">
-          <strong>DEBUG DATA:</strong>
-          <pre>{JSON.stringify(projects[0], null, 2)}</pre>
-        </div>
-      )}
 
       {/* Create new card */}
       <Card variant="interactive" className="border-dashed border-2 hover-lift card-glow-hover">

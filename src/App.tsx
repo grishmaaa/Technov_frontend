@@ -8,6 +8,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/dashboard/Projects";
 import CreateFilm from "./pages/dashboard/CreateFilm";
@@ -15,6 +17,7 @@ import VideoPlayer from "./pages/dashboard/VideoPlayer";
 import Credits from "./pages/dashboard/Credits";
 import Subscription from "./pages/dashboard/Subscription";
 import Settings from "./pages/dashboard/Settings";
+import AdminUsers from "./pages/admin/Users";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +33,8 @@ const App = () => (
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
           
           {/* Dashboard routes */}
           <Route path="/dashboard" element={<Dashboard />}>
@@ -39,6 +44,11 @@ const App = () => (
             <Route path="credits" element={<Credits />} />
             <Route path="subscription" element={<Subscription />} />
             <Route path="settings" element={<Settings />} />
+          </Route>
+
+          {/* Admin routes */}
+          <Route path="/admin" element={<Dashboard />}>
+            <Route path="users" element={<AdminUsers />} />
           </Route>
           
           {/* Catch-all */}

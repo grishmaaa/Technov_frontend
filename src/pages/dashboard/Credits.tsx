@@ -7,6 +7,7 @@ import { Zap, Gem, Calendar, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Skeleton, SkeletonTable } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import { api } from "@/lib/api";
 
 interface UsageItem {
   date: string;
@@ -21,27 +22,6 @@ interface Credits {
   resetDate: string;
 }
 
-// API placeholder
-const fetchCredits = async (): Promise<Credits> => {
-  await new Promise((r) => setTimeout(r, 600));
-  return {
-    fast: { used: 150, total: 300 },
-    quality: { used: 60, total: 120 },
-    resetDate: "January 1, 2025",
-  };
-};
-
-const fetchUsageHistory = async (): Promise<UsageItem[]> => {
-  await new Promise((r) => setTimeout(r, 800));
-  return [
-    { date: "Dec 28, 2024", project: "The Last Sunset", seconds: 92, type: "Fast" },
-    { date: "Dec 27, 2024", project: "Urban Legends: Ep 1", seconds: 120, type: "Quality" },
-    { date: "Dec 25, 2024", project: "Product Launch", seconds: 45, type: "Fast" },
-    { date: "Dec 23, 2024", project: "Morning Routine", seconds: 75, type: "Fast" },
-    { date: "Dec 20, 2024", project: "Tech Review", seconds: 60, type: "Quality" },
-  ];
-};
-
 export default function Credits() {
   const [credits, setCredits] = useState<Credits | null>(null);
   const [usageHistory, setUsageHistory] = useState<UsageItem[]>([]);
@@ -49,14 +29,43 @@ export default function Credits() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
   useEffect(() => {
-    fetchCredits().then((data) => {
-      setCredits(data);
-      setIsLoadingCredits(false);
-    });
-    fetchUsageHistory().then((data) => {
-      setUsageHistory(data);
-      setIsLoadingHistory(false);
-    });
+    // Fetch credits from /auth/me endpoint
+    const fetchCredits = async () => {
+      try {
+        const response = await api.get('/auth/me');
+        const user = response.data;
+        
+        // Map user data to credits structure
+        // Assuming the API returns credits as a single number, we'll structure it
+        const totalCredits = user.plan === 'elite' ? 500 : 100;
+        setCredits({
+          fast: { used: Math.max(0, totalCredits - user.credits), total: totalCredits },
+          quality: { used: 0, total: user.plan === 'elite' ? 120 : 30 },
+          resetDate: new Date(new Date().setMonth(new Date().getMonth() + 1, 1)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+        });
+      } catch (error) {
+        console.error("Failed to fetch credits:", error);
+      } finally {
+        setIsLoadingCredits(false);
+      }
+    };
+
+    // Fetch usage history from /api/usage-history endpoint
+    const fetchUsageHistory = async () => {
+      try {
+        const response = await api.get('/api/usage-history');
+        setUsageHistory(response.data || []);
+      } catch (error) {
+        console.error("Failed to fetch usage history:", error);
+        // Set empty array if endpoint doesn't exist yet
+        setUsageHistory([]);
+      } finally {
+        setIsLoadingHistory(false);
+      }
+    };
+
+    fetchCredits();
+    fetchUsageHistory();
   }, []);
 
   return (
