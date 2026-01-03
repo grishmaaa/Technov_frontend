@@ -11,14 +11,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { api } from "@/lib/api";
 
 const navItems = [
   { icon: PlusCircle, label: "New Project", href: "/dashboard/create" },
@@ -28,8 +30,13 @@ const navItems = [
   { icon: Settings, label: "Settings", href: "/dashboard/settings" },
 ];
 
-function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+const adminItems = [
+  { icon: Shield, label: "User Management", href: "/admin/users" },
+];
+
+function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { collapsed?: boolean; onNavigate?: () => void; isAdmin?: boolean }) {
   const location = useLocation();
+  const allNavItems = isAdmin ? [...navItems, ...adminItems] : navItems;
 
   return (
     <>
@@ -40,7 +47,7 @@ function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean
 
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-1">
-        {navItems.map((item) => {
+        {allNavItems.map((item) => {
           const isActive = location.pathname === item.href ||
             (item.href === "/dashboard" && location.pathname === "/dashboard");
 
@@ -101,6 +108,20 @@ function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    // Check if user is admin
+    const checkAdminStatus = async () => {
+      try {
+        const response = await api.get('/auth/me');
+        setIsAdmin(response.data.role === 'admin');
+      } catch (error) {
+        console.error("Failed to check admin status:", error);
+      }
+    };
+    checkAdminStatus();
+  }, []);
 
   return (
     <>
@@ -117,7 +138,7 @@ export function Sidebar() {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="w-64 p-0 bg-sidebar border-sidebar-border">
-          <SidebarContent onNavigate={() => setMobileOpen(false)} />
+          <SidebarContent onNavigate={() => setMobileOpen(false)} isAdmin={isAdmin} />
         </SheetContent>
       </Sheet>
 
@@ -128,7 +149,7 @@ export function Sidebar() {
           collapsed ? "w-16" : "w-64"
         )}
       >
-        <SidebarContent collapsed={collapsed} />
+        <SidebarContent collapsed={collapsed} isAdmin={isAdmin} />
 
         {/* Collapse toggle */}
         <Button

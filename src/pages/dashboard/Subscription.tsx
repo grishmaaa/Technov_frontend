@@ -36,7 +36,7 @@ export default function Subscription() {
     {
       id: "basic",
       name: "Basic",
-      price: "₹24,999",
+      price: "$299.99",
       period: "/month",
       description: "30 videos per month",
       features: [
@@ -51,7 +51,7 @@ export default function Subscription() {
     {
       id: "pro",
       name: "Pro",
-      price: "₹63,999",
+      price: "$769.99",
       period: "/month",
       description: "30 quality videos per month",
       features: [
@@ -160,7 +160,7 @@ export default function Subscription() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
-                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "₹0" : "₹500"}</div>
+                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "$299.99" : "$769.99"}</div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
@@ -243,12 +243,12 @@ export default function Subscription() {
       <Card variant="glass" className="animate-fade-in" style={{ animationDelay: "0.3s" }}>
         <CardHeader>
           <CardTitle className="text-lg">💳 Secure Payment</CardTitle>
-          <CardDescription>Powered by Razorpay - India's most trusted payment gateway</CardDescription>
+          <CardDescription>Powered by Stripe - World's leading payment infrastructure</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-2 text-sm text-muted-foreground">
             <p>✓ 100% secure & encrypted transactions</p>
-            <p>✓ UPI, Cards, Netbanking supported</p>
+            <p>✓ All major credit cards supported</p>
             <p>✓ Instant credit activation</p>
           </div>
         </CardContent>

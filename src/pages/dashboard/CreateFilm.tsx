@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,11 +48,22 @@ export default function CreateFilm() {
   const [isGeneratingScenes, setIsGeneratingScenes] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const wordCount = story.trim().split(/\s+/).filter(Boolean).length;
   const minWords = 10;
+
+  // Cleanup polling on unmount
+  useEffect(() => {
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, []);
 
   const handleGenerateScenes = async () => {
     if (wordCount < minWords) {
@@ -76,6 +87,38 @@ export default function CreateFilm() {
     }
   };
 
+  const pollJobStatus = async (id: string) => {
+    try {
+      const response = await api.get(`/projects/${id}/status`);
+      const { status, progress } = response.data;
+
+      setRenderProgress(progress || 0);
+
+      if (status === "completed") {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+        }
+        toast({
+          title: "Rendering complete!",
+          description: "Your film is ready to view.",
+        });
+        navigate(`/dashboard/video/${id}`);
+      } else if (status === "failed") {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+        }
+        toast({
+          variant: "destructive",
+          title: "Rendering failed",
+          description: "There was an error rendering your video.",
+        });
+        setCurrentStep("scenes");
+      }
+    } catch (error) {
+      console.error("Failed to poll status:", error);
+    }
+  };
+
   const handleStartRendering = async () => {
     setCurrentStep("rendering");
     setRenderProgress(0);
@@ -87,29 +130,29 @@ export default function CreateFilm() {
         description: story.substring(0, 200) // First 200 chars as description
       });
 
-      const projectId = projectRes.data.id;
+      const newProjectId = projectRes.data.id;
+      setProjectId(newProjectId);
 
       // 2. Add Scenes
-      const totalScenes = scenes.length;
-      let completed = 0;
-
       for (const scene of scenes) {
-        await api.post(`/api/projects/${projectId}/scenes`, {
+        await api.post(`/api/projects/${newProjectId}/scenes`, {
           promptText: scene.description,
           duration: parseInt(scene.duration.replace(/\D/g, '')) || 5,
           orderIndex: scene.number - 1
         });
-
-        completed++;
-        setRenderProgress(Math.round((completed / totalScenes) * 100));
       }
+
+      // 3. Start polling for render status
+      setRenderProgress(10); // Initial progress after scenes added
+      
+      pollingIntervalRef.current = setInterval(() => {
+        pollJobStatus(newProjectId);
+      }, 3000); // Poll every 3 seconds
 
       toast({
         title: "Project created!",
-        description: "Your film project has been saved successfully.",
+        description: "Rendering has started. This may take a few minutes.",
       });
-
-      navigate(`/dashboard/video/${projectId}`);
 
     } catch (error: any) {
       console.error(error);

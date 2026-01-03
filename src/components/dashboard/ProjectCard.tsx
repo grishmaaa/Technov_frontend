@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Link } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 export interface Project {
   id: string;
@@ -17,6 +18,7 @@ export interface Project {
   duration: string;
   createdAt: string;
   thumbnail?: string;
+  finalVideoUrl?: string;
 }
 
 interface ProjectCardProps {
@@ -34,6 +36,40 @@ const statusConfig = {
 
 export function ProjectCard({ project }: ProjectCardProps) {
   const status = statusConfig[project.status];
+  const { toast } = useToast();
+
+  const handleDownload = async () => {
+    if (!project.finalVideoUrl) {
+      toast({
+        variant: "destructive",
+        title: "Download unavailable",
+        description: "No video file available for this project.",
+      });
+      return;
+    }
+
+    try {
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = project.finalVideoUrl;
+      link.download = `${project.title.replace(/[^a-z0-9]/gi, '_')}.mp4`;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "Download started",
+        description: "Your video is being downloaded.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Download failed",
+        description: "Failed to download the video. Please try again.",
+      });
+    }
+  };
 
   return (
     <Card variant="interactive" className="overflow-hidden group hover-lift card-glow-hover">
@@ -69,6 +105,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               variant="outline"
               className="transition-transform hover:scale-105"
               aria-label="Download video"
+              onClick={handleDownload}
             >
               <Download className="h-4 w-4" />
             </Button>
@@ -91,7 +128,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-sm sm:text-base truncate">
-              {project.title} <span className="text-xs text-red-500 font-mono">[{String(project.id)}]</span>
+              {project.title}
             </h3>
             <div className="flex items-center gap-3 sm:gap-4 mt-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -129,7 +166,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
                   Re-edit
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer">
+              <DropdownMenuItem 
+                className="cursor-pointer"
+                onClick={handleDownload}
+                disabled={!project.finalVideoUrl}
+              >
                 <Download className="h-4 w-4 mr-2" />
                 Download
               </DropdownMenuItem>
