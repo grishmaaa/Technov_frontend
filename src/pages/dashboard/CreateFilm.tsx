@@ -27,18 +27,6 @@ interface Scene {
   description: string;
 }
 
-// API placeholder - scene generation
-const generateScenes = async (story: string): Promise<Scene[]> => {
-  await new Promise((r) => setTimeout(r, 2000));
-  return [
-    { id: "1", number: 1, duration: "8s", shotType: "Wide", description: "Establishing shot of the city skyline at dusk, golden hour lighting casting long shadows across the urban landscape." },
-    { id: "2", number: 2, duration: "6s", shotType: "Medium", description: "The protagonist walks through a busy street market, crowds parting around them as they move with purpose." },
-    { id: "3", number: 3, duration: "10s", shotType: "Close-up", description: "A weathered hand reaches for an old photograph on a cluttered desk, revealing fragments of a forgotten past." },
-    { id: "4", number: 4, duration: "12s", shotType: "Tracking", description: "Following the character through winding alleyways, tension building with each turn as shadows grow deeper." },
-    { id: "5", number: 5, duration: "8s", shotType: "Wide", description: "Final confrontation in an abandoned warehouse, dust particles floating in shafts of light from broken windows." },
-  ];
-};
-
 export default function CreateFilm() {
   const [currentStep, setCurrentStep] = useState<Step>("story");
   const [story, setStory] = useState("");
@@ -73,15 +61,31 @@ export default function CreateFilm() {
     setError(null);
     setIsGeneratingScenes(true);
     try {
-      const generatedScenes = await generateScenes(story);
-      setScenes(generatedScenes);
+      const response = await api.post('/generate-script', {
+        story,
+        title: `Film ${new Date().toLocaleDateString()}`
+      });
+
+      const { scenes: apiScenes, project } = response.data;
+      setProjectId(project.id);
+
+      const mappedScenes = apiScenes.map((s: any) => ({
+        id: s.id,
+        number: s.orderIndex,
+        duration: s.duration + 's',
+        shotType: s.promptText.split(',')[0],
+        description: s.actionDescription
+      }));
+
+      setScenes(mappedScenes);
       setCurrentStep("scenes");
       toast({
         title: "Scenes generated",
-        description: `${generatedScenes.length} scenes created from your story.`,
+        description: `${mappedScenes.length} scenes created from your story.`,
       });
-    } catch (e) {
-      setError("Failed to generate scenes. Please try again.");
+    } catch (e: any) {
+      console.error(e);
+      setError(e.response?.data?.error || "Failed to generate scenes. Please try again.");
     } finally {
       setIsGeneratingScenes(false);
     }
@@ -124,34 +128,23 @@ export default function CreateFilm() {
     setRenderProgress(0);
 
     try {
-      // 1. Create Project
-      const projectRes = await api.post('/projects', {
-        title: `Project ${new Date().toLocaleDateString()}`,
-        description: story.substring(0, 200) // First 200 chars as description
-      });
-
-      const newProjectId = projectRes.data.id;
-      setProjectId(newProjectId);
-
-      // 2. Add Scenes
-      for (const scene of scenes) {
-        await api.post(`/api/projects/${newProjectId}/scenes`, {
-          promptText: scene.description,
-          duration: parseInt(scene.duration.replace(/\D/g, '')) || 5,
-          orderIndex: scene.number - 1
-        });
+      if (!projectId) {
+        throw new Error("Project ID is missing. Please regenerate scenes.");
       }
 
+      // Start the job
+      await api.post(`/projects/${projectId}/generate`);
+
       // 3. Start polling for render status
-      setRenderProgress(10); // Initial progress after scenes added
-      
+      setRenderProgress(10); // Initial progress
+
       pollingIntervalRef.current = setInterval(() => {
-        pollJobStatus(newProjectId);
+        pollJobStatus(projectId);
       }, 3000); // Poll every 3 seconds
 
       toast({
-        title: "Project created!",
-        description: "Rendering has started. This may take a few minutes.",
+        title: "Rendering Started",
+        description: "The AI Director is filming your scenes...",
       });
 
     } catch (error: any) {
@@ -159,9 +152,9 @@ export default function CreateFilm() {
       toast({
         variant: "destructive",
         title: "Creation failed",
-        description: error.response?.data?.error || "Failed to save project"
+        description: error.response?.data?.error || "Failed to start rendering"
       });
-      setCurrentStep("scenes"); // Go back
+      setCurrentStep("scenes");
     }
   };
 

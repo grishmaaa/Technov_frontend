@@ -68,55 +68,41 @@ export default function Subscription() {
   ];
 
   const handleUpgrade = async (planId: string) => {
-    if (planId === "basic") {
-      toast({
-        title: "Already on Basic",
-        description: "You're already on the Basic plan",
-        variant: "default",
-      });
-      return;
-    }
-
     setUpgrading(true);
 
     try {
-      // Step 1: Create payment order
-      const orderData = await initiatePayment(planId);
+      if (planId.startsWith('credit_pack')) {
+        // Mock Credit Purchase
+        await api.post('/payments/mock-charge', {
+          amount: 1000, // In cents or dummy unit
+          credits: 1000
+        });
 
-      // Step 2: Open Razorpay checkout
-      openRazorpayCheckout({
-        amount: orderData.amount,
-        currency: orderData.currency,
-        orderId: orderData.orderId,
-        keyId: orderData.keyId,
-        name: "CinemaAI",
-        description: "Upgrade to Elite Plan",
-        onSuccess: (response) => {
-          toast({
-            title: "Payment successful! 🎉",
-            description: `You've been upgraded to ${planId} plan with ${planId === 'elite' ? '500' : ''} credits!`,
-          });
-          // Refresh user data
-          setCurrentPlan(planId);
-          setCredits(response.user.credits);
-          setUpgrading(false);
-        },
-        onFailure: (error) => {
-          console.error('Payment failed:', error);
-          toast({
-            variant: "destructive",
-            title: "Payment failed",
-            description: error.message || "Something went wrong. Please try again.",
-          });
-          setUpgrading(false);
-        },
-      });
+        toast({
+          title: "Credits Added! 💎",
+          description: "1000 Credits have been added to your account.",
+        });
+        setCredits(prev => prev + 1000);
+      } else {
+        // Mock Plan Upgrade
+        await api.post('/payments/mock-charge', {
+          amount: 5000,
+          credits: 0 // Just plan change
+        });
+        toast({
+          title: "Plan Upgraded! 🚀",
+          description: `Welcome to the ${planId.toUpperCase()} plan.`,
+        });
+        setCurrentPlan(planId);
+      }
+
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message || "Failed to initiate payment",
+        description: error.message || "Failed to process transaction",
       });
+    } finally {
       setUpgrading(false);
     }
   };
@@ -175,6 +161,27 @@ export default function Subscription() {
           </CardContent>
         </Card>
       )}
+
+      {/* Instant Top Up */}
+      <Card variant="default" className="border-primary/20 bg-primary/5">
+        <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Need an instant boost?
+            </h3>
+            <p className="text-sm text-muted-foreground">Get 1000 Fast Credits instantly for just $10.</p>
+          </div>
+          <Button
+            onClick={() => handleUpgrade('credit_pack_1000')}
+            disabled={upgrading}
+            className="whitespace-nowrap"
+          >
+            {upgrading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CreditCard className="h-4 w-4 mr-2" />}
+            Buy 1000 Credits
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Plan comparison */}
       <div>

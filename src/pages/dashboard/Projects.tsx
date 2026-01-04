@@ -48,11 +48,13 @@ export default function Projects() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
+      {/* Header & Greeting */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-display font-bold">My Projects</h1>
-          <p className="text-muted-foreground mt-1">Manage and view your film projects</p>
+          <h1 className="text-2xl font-display font-bold">
+            {new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening"}, Producer.
+          </h1>
+          <p className="text-muted-foreground mt-1">Ready to create your next blockbuster?</p>
         </div>
         <Button variant="hero" asChild className="w-full sm:w-auto transition-transform hover:scale-105 active:scale-95">
           <Link to="/dashboard/create">
@@ -60,6 +62,37 @@ export default function Projects() {
             Create New Film
           </Link>
         </Button>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card variant="glass" className="p-4 flex items-center gap-4">
+          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <Film className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Total Productions</p>
+            <p className="text-lg font-bold">{projects.length}</p>
+          </div>
+        </Card>
+        <Card variant="glass" className="p-4 flex items-center gap-4">
+          <div className="h-10 w-10 rounded-full bg-warning/10 flex items-center justify-center">
+            <Loader2 className="h-5 w-5 text-warning" />
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">In Production</p>
+            <p className="text-lg font-bold">{projects.filter(p => p.status === 'generating').length}</p>
+          </div>
+        </Card>
+        <Card variant="glass" className="p-4 flex items-center gap-4">
+          <div className="h-10 w-10 rounded-full bg-success/10 flex items-center justify-center">
+            <Search className="h-5 w-5 text-success" />
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Completed</p>
+            <p className="text-lg font-bold">{projects.filter(p => p.status === 'completed').length}</p>
+          </div>
+        </Card>
       </div>
 
 

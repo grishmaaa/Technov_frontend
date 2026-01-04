@@ -218,39 +218,48 @@ export default function VideoPlayer() {
         <div className="lg:col-span-2 space-y-4">
           <Card variant="glass" className="overflow-hidden">
             <div className="relative aspect-video bg-muted">
-              {/* Placeholder for video */}
-              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-card to-background">
-                <div className="text-center">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4 transition-transform hover:scale-110">
-                    {isPlaying ? (
-                      <Pause className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-                    ) : (
-                      <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
-                    )}
+              {/* Video Player */}
+              {isPlaying && videoData?.finalVideoUrl ? (
+                <video
+                  src={videoData.finalVideoUrl}
+                  autoPlay
+                  controls
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onEnded={() => setIsPlaying(false)}
+                />
+              ) : (
+                <>
+                  {/* Placeholder for video */}
+                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-card to-background">
+                    <div className="text-center">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4 transition-transform hover:scale-110">
+                        {isPlaying ? (
+                          <Pause className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
+                        ) : (
+                          <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
+                        )}
+                      </div>
+                      <p className="text-muted-foreground text-sm">Video preview</p>
+                    </div>
                   </div>
-                  <p className="text-muted-foreground text-sm">Video preview</p>
-                </div>
-              </div>
 
-              {/* Play button overlay */}
-              <button
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="absolute inset-0 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                aria-label={isPlaying ? "Pause video" : "Play video"}
-              >
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:scale-110">
-                  {isPlaying ? (
-                    <Pause className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-                  ) : (
-                    <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
-                  )}
-                </div>
-              </button>
+                  {/* Play button overlay */}
+                  <button
+                    onClick={() => setIsPlaying(true)}
+                    className="absolute inset-0 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    aria-label="Play video"
+                  >
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:scale-110">
+                      <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
+                    </div>
+                  </button>
 
-              {/* Progress bar */}
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-secondary">
-                <div className="h-full w-1/3 bg-primary transition-all duration-300" />
-              </div>
+                  {/* Progress bar placeholder (visual only when not playing) */}
+                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-secondary">
+                    <div className="h-full w-1/3 bg-primary transition-all duration-300" />
+                  </div>
+                </>
+              )}
             </div>
           </Card>
 
@@ -267,12 +276,19 @@ export default function VideoPlayer() {
               </div>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Button variant="outline" className="flex-1 sm:flex-none focus-ring transition-transform hover:scale-105">
+              <Button
+                variant="outline"
+                className="flex-1 sm:flex-none focus-ring transition-transform hover:scale-105"
+                onClick={() => {
+                  navigator.clipboard.writeText(window.location.href);
+                  toast({ title: "Link Copied", description: "Video link copied to clipboard." });
+                }}
+              >
                 <Share2 className="h-4 w-4" />
                 <span className="sm:inline">Share</span>
               </Button>
-              <Button 
-                variant="hero" 
+              <Button
+                variant="hero"
                 className="flex-1 sm:flex-none transition-transform hover:scale-105"
                 onClick={handleDownload}
                 disabled={!videoData.finalVideoUrl}

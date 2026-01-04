@@ -32,7 +32,7 @@ export function NotificationsDropdown() {
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const response = await api.get('/api/notifications');
+      const response = await api.get('/notifications');
       return response.data as Notification[];
     },
     refetchInterval: 30000, // Poll every 30 seconds
@@ -42,7 +42,7 @@ export function NotificationsDropdown() {
   // Mark all as read mutation
   const markAllReadMutation = useMutation({
     mutationFn: async () => {
-      await api.post('/api/notifications/mark-read');
+      await api.post('/notifications/mark-read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -52,7 +52,7 @@ export function NotificationsDropdown() {
   // Mark single notification as read
   const markReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      await api.post('/api/notifications/mark-read', { notificationIds: [notificationId] });
+      await api.post('/notifications/mark-read', { notificationIds: [notificationId] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -66,7 +66,7 @@ export function NotificationsDropdown() {
     if (!notification.isRead) {
       markReadMutation.mutate(notification.id);
     }
-    
+
     // Navigate if link exists
     if (notification.link) {
       setOpen(false);
@@ -94,9 +94,9 @@ export function NotificationsDropdown() {
         <DropdownMenuLabel className="flex items-center justify-between">
           <span>Notifications</span>
           {unreadCount > 0 && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
+            <Button
+              variant="ghost"
+              size="sm"
               className="h-auto py-1 px-2 text-xs"
               onClick={handleMarkAllRead}
               disabled={markAllReadMutation.isPending}
