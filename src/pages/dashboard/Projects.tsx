@@ -9,10 +9,52 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState, emptyStates } from "@/components/dashboard/EmptyState";
 import { api } from "@/lib/api";
 
+// Mock mode for UI preview - set to false when backend is ready
+const USE_MOCK_DATA = true;
+
+const MOCK_PROJECTS: Project[] = [
+  {
+    id: "1",
+    title: "Summer Adventure",
+    status: "completed",
+    duration: "2:30",
+    createdAt: "Jan 1, 2026",
+    thumbnail: undefined,
+    finalVideoUrl: undefined
+  },
+  {
+    id: "2", 
+    title: "City Nights",
+    status: "rendering",
+    duration: "Draft",
+    createdAt: "Jan 3, 2026",
+    thumbnail: undefined,
+    finalVideoUrl: undefined
+  },
+  {
+    id: "3",
+    title: "Ocean Dreams",
+    status: "draft",
+    duration: "Draft", 
+    createdAt: "Jan 4, 2026",
+    thumbnail: undefined,
+    finalVideoUrl: undefined
+  }
+];
+
 const fetchProjects = async (): Promise<Project[]> => {
+  // Return mock data for UI preview
+  if (USE_MOCK_DATA) {
+    return MOCK_PROJECTS;
+  }
+
   try {
     const response = await api.get('/projects');
-    if (!response.data) return [];
+    
+    // Ensure response.data is an array before mapping
+    if (!response.data || !Array.isArray(response.data)) {
+      return [];
+    }
 
     // Map backend response to frontend Project type
     return response.data.map((p: any) => ({
