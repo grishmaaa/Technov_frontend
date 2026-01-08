@@ -16,6 +16,7 @@ import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/dashboard/Projects";
 import CreateFilm from "./pages/dashboard/CreateFilm";
 import VideoPlayer from "./pages/dashboard/VideoPlayer";
+import ProjectDetail from "./pages/dashboard/ProjectDetail";
 import Credits from "./pages/dashboard/Credits";
 import Subscription from "./pages/dashboard/Subscription";
 import Settings from "./pages/dashboard/Settings";
@@ -44,6 +45,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />}>
             <Route index element={<Projects />} />
             <Route path="create" element={<CreateFilm />} />
+            <Route path="project/:id" element={<ProjectDetail />} />
             <Route path="video/:id" element={<VideoPlayer />} />
             <Route path="credits" element={<Credits />} />
             <Route path="subscription" element={<Subscription />} />
