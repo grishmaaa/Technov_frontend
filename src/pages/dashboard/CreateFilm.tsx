@@ -31,7 +31,9 @@ export default function CreateFilm() {
   const [currentStep, setCurrentStep] = useState<Step>("story");
   const [story, setStory] = useState("");
   const [style, setStyle] = useState("cinematic");
-  const [duration, setDuration] = useState("90");
+  const [quality, setQuality] = useState<"basic" | "cinematic">("cinematic");
+  const [length, setLength] = useState<"short" | "medium" | "long">("medium");
+  const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [isGeneratingScenes, setIsGeneratingScenes] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
@@ -63,7 +65,11 @@ export default function CreateFilm() {
     try {
       const response = await api.post('/generate-script', {
         story,
-        title: `Film ${new Date().toLocaleDateString()}`
+        title: `Film ${new Date().toLocaleDateString()}`,
+        quality,
+        length,
+        aspectRatio,
+        style
       });
 
       const { scenes: apiScenes, project } = response.data;
@@ -106,7 +112,8 @@ export default function CreateFilm() {
           title: "Rendering complete!",
           description: "Your film is ready to view.",
         });
-        navigate(`/dashboard/video/${id}`);
+        // Navigate to new ProjectDetail page instead of VideoPlayer
+        navigate(`/dashboard/project/${id}`);
       } else if (status === "failed") {
         if (pollingIntervalRef.current) {
           clearInterval(pollingIntervalRef.current);
@@ -269,15 +276,41 @@ export default function CreateFilm() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="duration">Target Duration</Label>
-                <Select value={duration} onValueChange={setDuration}>
-                  <SelectTrigger id="duration" className="focus-ring">
+                <Label htmlFor="quality">Quality</Label>
+                <Select value={quality} onValueChange={(v) => setQuality(v as "basic" | "cinematic")}>
+                  <SelectTrigger id="quality" className="focus-ring">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="60">60 seconds</SelectItem>
-                    <SelectItem value="90">90 seconds</SelectItem>
-                    <SelectItem value="120">120 seconds</SelectItem>
+                    <SelectItem value="basic">Basic (Faster)</SelectItem>
+                    <SelectItem value="cinematic">Cinematic (Best Quality)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="length">Length</Label>
+                <Select value={length} onValueChange={(v) => setLength(v as "short" | "medium" | "long")}>
+                  <SelectTrigger id="length" className="focus-ring">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="short">Short (~30s)</SelectItem>
+                    <SelectItem value="medium">Medium (~60s)</SelectItem>
+                    <SelectItem value="long">Long (~120s)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aspectRatio">Aspect Ratio</Label>
+                <Select value={aspectRatio} onValueChange={(v) => setAspectRatio(v as "16:9" | "9:16" | "1:1" | "4:3")}>
+                  <SelectTrigger id="aspectRatio" className="focus-ring">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
+                    <SelectItem value="9:16">9:16 (Portrait)</SelectItem>
+                    <SelectItem value="1:1">1:1 (Square)</SelectItem>
+                    <SelectItem value="4:3">4:3 (Classic)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
