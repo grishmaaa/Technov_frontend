@@ -6,7 +6,7 @@ import { Check, Sparkles, Loader2, CreditCard } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
-import { initiatePayment, openRazorpayCheckout } from "@/lib/payment";
+import { eventBus, EVENTS } from "@/lib/events";
 
 export default function Subscription() {
   const [currentPlan, setCurrentPlan] = useState<string>("basic");
@@ -67,42 +67,56 @@ export default function Subscription() {
     },
   ];
 
+  const verifyPurchase = async (planId: string) => {
+    try {
+      await api.post('/payments/verify', { planId });
+      toast({
+        title: "Purchase Successful! 🎉",
+        description: "Credits have been added to your account.",
+      });
+
+      // Notify other components
+      eventBus.publish(EVENTS.CREDITS_UPDATED);
+
+      // Refresh
+      const response = await api.get('/auth/me');
+      setCurrentPlan(response.data.plan || "basic");
+      setCredits(response.data.credits);
+    } catch (e) {
+      console.error("Verification failed", e);
+    }
+  };
+
+  // Check for success param on load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('success') === 'true' && params.get('plan')) {
+      const planId = params.get('plan') || 'pro';
+      verifyPurchase(planId);
+      // Clean URL
+      window.history.replaceState({}, '', '/dashboard/subscription');
+    }
+  }, []);
+
   const handleUpgrade = async (planId: string) => {
+    if (planId === currentPlan) return;
     setUpgrading(true);
 
     try {
-      if (planId.startsWith('credit_pack')) {
-        // Mock Credit Purchase
-        await api.post('/payments/mock-charge', {
-          amount: 1000, // In cents or dummy unit
-          credits: 1000
-        });
+      // Call Backend to get Mock Session
+      toast({ title: "Connecting to Secure Payment..." });
+      const response = await api.post('/payments/create-checkout-session', { planId });
 
-        toast({
-          title: "Credits Added! 💎",
-          description: "1000 Credits have been added to your account.",
-        });
-        setCredits(prev => prev + 1000);
-      } else {
-        // Mock Plan Upgrade
-        await api.post('/payments/mock-charge', {
-          amount: 5000,
-          credits: 0 // Just plan change
-        });
-        toast({
-          title: "Plan Upgraded! 🚀",
-          description: `Welcome to the ${planId.toUpperCase()} plan.`,
-        });
-        setCurrentPlan(planId);
-      }
+      toast({ title: "Redirecting to Checkout..." });
+      // "Redirect" to the mock URL
+      window.location.href = response.data.url;
 
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message || "Failed to process transaction",
+        description: error.response?.data?.error || "Failed to initiate payment",
       });
-    } finally {
       setUpgrading(false);
     }
   };
@@ -161,27 +175,6 @@ export default function Subscription() {
           </CardContent>
         </Card>
       )}
-
-      {/* Instant Top Up */}
-      <Card variant="default" className="border-primary/20 bg-primary/5">
-        <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              Need an instant boost?
-            </h3>
-            <p className="text-sm text-muted-foreground">Get 1000 Fast Credits instantly for just $10.</p>
-          </div>
-          <Button
-            onClick={() => handleUpgrade('credit_pack_1000')}
-            disabled={upgrading}
-            className="whitespace-nowrap"
-          >
-            {upgrading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CreditCard className="h-4 w-4 mr-2" />}
-            Buy 1000 Credits
-          </Button>
-        </CardContent>
-      </Card>
 
       {/* Plan comparison */}
       <div>

@@ -33,7 +33,7 @@ export const openRazorpayCheckout = (options: PaymentOptions) => {
         currency,
         orderId,
         keyId,
-        name = 'CinemaAI',
+        name = 'TechNovAI',
         description = 'Upgrade to Elite Plan',
         onSuccess,
         onFailure,

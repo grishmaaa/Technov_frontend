@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -8,6 +9,7 @@ import { Link } from "react-router-dom";
 import { Skeleton, SkeletonTable } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { api } from "@/lib/api";
+import { eventBus, EVENTS } from "@/lib/events";
 
 interface UsageItem {
   date: string;
@@ -17,8 +19,8 @@ interface UsageItem {
 }
 
 interface Credits {
-  fast: { used: number; total: number };
-  quality: { used: number; total: number };
+  fast: { available: number; limit: number };
+  quality: { available: number; limit: number };
   resetDate: string;
 }
 
@@ -28,43 +30,48 @@ export default function Credits() {
   const [isLoadingCredits, setIsLoadingCredits] = useState(true);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
-  useEffect(() => {
-    // Fetch credits from /auth/me endpoint
-    const fetchCredits = async () => {
-      try {
-        const response = await api.get('/auth/me');
-        const user = response.data;
-        
-        // Map user data to credits structure
-        // Assuming the API returns credits as a single number, we'll structure it
-        const totalCredits = user.plan === 'elite' ? 500 : 100;
-        setCredits({
-          fast: { used: Math.max(0, totalCredits - user.credits), total: totalCredits },
-          quality: { used: 0, total: user.plan === 'elite' ? 120 : 30 },
-          resetDate: new Date(new Date().setMonth(new Date().getMonth() + 1, 1)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        });
-      } catch (error) {
-        console.error("Failed to fetch credits:", error);
-      } finally {
-        setIsLoadingCredits(false);
-      }
-    };
+  const fetchCredits = async () => {
+    try {
+      const response = await api.get('/auth/me');
+      const user = response.data;
 
+      // Fixed limits based on plan (User requested 150 for denominator)
+      const fastLimit = user.plan === 'elite' ? 500 : 150;
+      const qualityLimit = user.plan === 'elite' ? 120 : 30;
+
+      setCredits({
+        fast: { available: user.credits, limit: fastLimit },
+        quality: { available: 0, limit: qualityLimit }, // Placeholder for quality
+        resetDate: new Date(new Date().setMonth(new Date().getMonth() + 1, 1)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+      });
+    } catch (error) {
+      console.error("Failed to fetch credits:", error);
+    } finally {
+      setIsLoadingCredits(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCredits();
+
+    // Subscribe to global updates
+    const unsubscribe = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchCredits);
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
     // Fetch usage history from /api/usage-history endpoint
     const fetchUsageHistory = async () => {
       try {
         const response = await api.get('/api/usage-history');
         setUsageHistory(response.data || []);
       } catch (error) {
-        console.error("Failed to fetch usage history:", error);
-        // Set empty array if endpoint doesn't exist yet
         setUsageHistory([]);
       } finally {
         setIsLoadingHistory(false);
       }
     };
 
-    fetchCredits();
     fetchUsageHistory();
   }, []);
 
@@ -119,11 +126,20 @@ export default function Credits() {
               <CardContent className="space-y-4">
                 <div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl sm:text-4xl font-display font-bold">{credits.fast.total - credits.fast.used}</span>
-                    <span className="text-muted-foreground">/ {credits.fast.total} seconds</span>
+                    <span className="text-3xl sm:text-4xl font-display font-bold">{credits.fast.available}</span>
+                    <span className="text-muted-foreground">/ {credits.fast.limit} seconds</span>
                   </div>
                 </div>
-                <Progress value={(credits.fast.used / credits.fast.total) * 100} indicatorColor="warning" className="h-2" />
+                {/* 
+                  Progress logic: 
+                  If available >= limit, usage is 0% (or "Safe"). 
+                  If available < limit, usage is (limit - available) / limit.
+                */}
+                <Progress
+                  value={Math.max(0, Math.min(100, ((credits.fast.limit - credits.fast.available) / credits.fast.limit) * 100))}
+                  indicatorColor="warning"
+                  className="h-2"
+                />
                 <div className="text-sm text-muted-foreground">
                   Resets in 3 days
                 </div>
@@ -147,11 +163,15 @@ export default function Credits() {
               <CardContent className="space-y-4">
                 <div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl sm:text-4xl font-display font-bold">{credits.quality.total - credits.quality.used}</span>
-                    <span className="text-muted-foreground">/ {credits.quality.total} seconds</span>
+                    <span className="text-3xl sm:text-4xl font-display font-bold">{credits.quality.available}</span>
+                    <span className="text-muted-foreground">/ {credits.quality.limit} seconds</span>
                   </div>
                 </div>
-                <Progress value={(credits.quality.used / credits.quality.total) * 100} indicatorColor="info" className="h-2" />
+                <Progress
+                  value={Math.max(0, Math.min(100, ((credits.quality.limit - credits.quality.available) / credits.quality.limit) * 100))}
+                  indicatorColor="info"
+                  className="h-2"
+                />
                 <div className="text-sm text-muted-foreground">
                   Resets in 3 days
                 </div>

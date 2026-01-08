@@ -44,7 +44,7 @@ interface User {
 
 // Mock data for UI preview
 const MOCK_USERS: User[] = [
-  { id: "1", email: "admin@aicinema.io", plan: "elite", credits: 500, role: "admin", createdAt: "2024-12-01T10:00:00Z" },
+  { id: "1", email: "admin@technovai.io", plan: "elite", credits: 500, role: "admin", createdAt: "2024-12-01T10:00:00Z" },
   { id: "2", email: "john.doe@example.com", plan: "basic", credits: 50, role: "user", createdAt: "2024-12-15T14:30:00Z" },
   { id: "3", email: "jane.smith@example.com", plan: "elite", credits: 320, role: "user", createdAt: "2025-01-02T09:15:00Z" },
   { id: "4", email: "filmmaker@studio.com", plan: "basic", credits: 0, role: "user", createdAt: "2024-11-20T16:45:00Z" },
@@ -61,7 +61,7 @@ export default function AdminUsers() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  
+
   // Edit modal state
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -138,8 +138,8 @@ export default function AdminUsers() {
       });
 
       // Update local state
-      setUsers(users.map(u => 
-        u.id === selectedUser.id 
+      setUsers(users.map(u =>
+        u.id === selectedUser.id
           ? { ...u, plan: editPlan, credits: editCredits }
           : u
       ));

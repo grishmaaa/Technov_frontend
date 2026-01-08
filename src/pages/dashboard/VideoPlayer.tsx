@@ -169,6 +169,51 @@ export default function VideoPlayer() {
     }
   };
 
+  const handleResumeGeneration = async () => {
+    if (!id) return;
+
+    try {
+      toast({
+        title: "Resuming generation...",
+        description: "Starting video generation for remaining scenes.",
+      });
+
+      await api.post(`/projects/${id}/generate`);
+
+      toast({
+        title: "Generation started!",
+        description: "Your videos are being generated. This may take several minutes.",
+      });
+
+      // Navigate back to dashboard
+      navigate("/dashboard");
+    } catch (error: any) {
+      console.error("Resume generation failed", error);
+      toast({
+        title: "Generation failed",
+        description: error.response?.data?.error || "Could not start generation",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleGenerateAgain = async () => {
+    if (!id || !confirm("This will restart video generation for all scenes. Continue?")) return;
+
+    try {
+      await handleResumeGeneration();
+    } catch (error) {
+      console.error("Generate again failed", error);
+    }
+  };
+
+  const handleReEditPacing = () => {
+    toast({
+      title: "Coming soon",
+      description: "Scene pacing editor will be available in the next update.",
+    });
+  };
+
   if (isLoading) return <div className="p-8 text-center animate-pulse">Loading project...</div>;
   if (!videoData) {
     return (
@@ -276,14 +321,7 @@ export default function VideoPlayer() {
               </div>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Button
-                variant="outline"
-                className="flex-1 sm:flex-none focus-ring transition-transform hover:scale-105"
-                onClick={() => {
-                  navigator.clipboard.writeText(window.location.href);
-                  toast({ title: "Link Copied", description: "Video link copied to clipboard." });
-                }}
-              >
+              <Button variant="outline" className="flex-1 sm:flex-none focus-ring transition-transform hover:scale-105">
                 <Share2 className="h-4 w-4" />
                 <span className="sm:inline">Share</span>
               </Button>
@@ -302,9 +340,24 @@ export default function VideoPlayer() {
           {/* Edit options */}
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
             {[
-              { icon: RefreshCw, label: "Re-edit Pacing", sub: "Adjust timing" },
-              { icon: Palette, label: "Change Style", sub: "Try different looks" },
-              { icon: RefreshCw, label: "Generate Again", sub: "New variation" },
+              {
+                icon: RefreshCw,
+                label: "Re-edit Pacing",
+                sub: "Adjust timing",
+                onClick: handleReEditPacing
+              },
+              {
+                icon: Play,
+                label: "Resume Generation",
+                sub: "Continue where left off",
+                onClick: handleResumeGeneration
+              },
+              {
+                icon: RefreshCw,
+                label: "Generate Again",
+                sub: "New variation",
+                onClick: handleGenerateAgain
+              },
             ].map((item, index) => (
               <Card
                 key={index}
@@ -313,6 +366,13 @@ export default function VideoPlayer() {
                 tabIndex={0}
                 role="button"
                 aria-label={item.label}
+                onClick={item.onClick}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    item.onClick();
+                  }
+                }}
               >
                 <item.icon className="h-4 w-4 sm:h-5 sm:w-5 mx-auto mb-2 text-primary" />
                 <div className="font-medium text-xs sm:text-sm">{item.label}</div>

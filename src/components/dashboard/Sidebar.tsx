@@ -21,6 +21,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { api } from "@/lib/api";
+import { eventBus, EVENTS } from "@/lib/events";
 
 const navItems = [
   { icon: PlusCircle, label: "New Project", href: "/dashboard/create" },
@@ -37,6 +38,28 @@ const adminItems = [
 function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { collapsed?: boolean; onNavigate?: () => void; isAdmin?: boolean }) {
   const location = useLocation();
   const allNavItems = isAdmin ? [...navItems, ...adminItems] : navItems;
+
+  const [userPlan, setUserPlan] = useState<string>("Basic");
+  const [planFeatures, setPlanFeatures] = useState<string>("30 Fast renders/mo");
+
+  useEffect(() => {
+    const fetchPlan = async () => {
+      try {
+        // In mock mode or if auth fails, this might throw, handle gracefully
+        const res = await api.get('/auth/me');
+        const plan = res.data.plan;
+        setUserPlan(plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : "Basic");
+        setPlanFeatures(plan === 'elite' ? "Unlimited 4K renders" : (plan === 'pro' ? "30 Quality videos/mo" : "30 Fast renders/mo"));
+      } catch (e) {
+        console.error("Failed to fetch plan for sidebar", e);
+      }
+    };
+
+    fetchPlan();
+    // Subscribe to updates
+    const unsubscribe = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchPlan);
+    return () => unsubscribe();
+  }, []);
 
   return (
     <>
@@ -75,8 +98,8 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
         {!collapsed && (
           <div className="mb-4 p-3 rounded-lg bg-sidebar-accent/50 border border-sidebar-border transition-colors hover:bg-sidebar-accent/70">
             <div className="text-xs text-muted-foreground mb-1">Current Plan</div>
-            <div className="font-semibold text-sm">Pro</div>
-            <div className="text-xs text-primary mt-1">30 Quality videos/mo</div>
+            <div className="font-semibold text-sm">{userPlan}</div>
+            <div className="text-xs text-primary mt-1">{planFeatures}</div>
           </div>
         )}
         <Button
@@ -89,11 +112,18 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
             // In Phase 3 we will move this to a hook
             try {
               // Using relative path for proxy
-              await fetch('/api/logout.php');
+              await api.post('/auth/logout'); // Corrected logout endpoint if exists, else keep fetch
               localStorage.removeItem('user');
+              localStorage.removeItem('accessToken');
+              localStorage.removeItem('refreshToken');
               window.location.href = '/login';
             } catch (e) {
               console.error("Logout failed", e);
+              // Force logout anyway
+              localStorage.removeItem('user');
+              localStorage.removeItem('accessToken');
+              localStorage.removeItem('refreshToken');
+              window.location.href = '/login';
             }
           }}
         >
@@ -116,7 +146,7 @@ export function Sidebar() {
   useEffect(() => {
     // Skip API call in mock mode
     if (USE_MOCK_ADMIN) return;
-    
+
     // Check if user is admin
     const checkAdminStatus = async () => {
       try {

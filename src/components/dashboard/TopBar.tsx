@@ -11,13 +11,33 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { NotificationsDropdown } from "@/components/notifications/NotificationsDropdown";
 import { useGoogleAuthRedirect } from "@/hooks/useGoogleAuthRedirect";
+import { useState, useEffect } from "react";
+import { api } from "@/lib/api";
+import { eventBus, EVENTS } from "@/lib/events";
 
 export function TopBar() {
-  const user = JSON.parse(localStorage.getItem('user') || '{"name": "User", "email": "user@example.com"}');
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user') || '{"name": "User", "email": "user@example.com"}'));
+  const [credits, setCredits] = useState(0);
+  const [qualityCredits, setQualityCredits] = useState(0);
   const navigate = useNavigate();
 
   // Handle Google OAuth redirect tokens
   useGoogleAuthRedirect();
+
+  const fetchUserData = async () => {
+    try {
+      const res = await api.get('/auth/me');
+      setUser(res.data);
+      setCredits(res.data.credits);
+      setQualityCredits(res.data.plan === 'elite' ? 120 : (res.data.plan === 'pro' ? 30 : 0));
+    } catch (e) { console.error(e); }
+  };
+
+  useEffect(() => {
+    fetchUserData();
+    const unsubscribe = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchUserData);
+    return () => unsubscribe();
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('accessToken');
@@ -37,12 +57,12 @@ export function TopBar() {
         <div className="hidden sm:flex items-center gap-2 sm:gap-4 px-3 sm:px-4 py-2 rounded-lg bg-secondary/50 border border-border transition-colors hover:bg-secondary/70">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Zap className="h-4 w-4 text-warning" />
-            <span className="text-xs sm:text-sm font-medium">150s</span>
+            <span className="text-xs sm:text-sm font-medium">{credits}s</span>
           </div>
           <div className="w-px h-4 bg-border" />
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Gem className="h-4 w-4 text-info" />
-            <span className="text-xs sm:text-sm font-medium">60s</span>
+            <span className="text-xs sm:text-sm font-medium">{qualityCredits}s</span>
           </div>
         </div>
 

@@ -27,7 +27,7 @@ export function Logo({ size = "md", showText = true }: LogoProps) {
       </div>
       {showText && (
         <span className={`font-display font-bold ${textSizes[size]} tracking-tight`}>
-          Cinema<span className="text-primary">AI</span>
+          TechNov<span className="text-primary">AI</span>
         </span>
       )}
     </Link>

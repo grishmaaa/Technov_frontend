@@ -40,21 +40,25 @@ export default function Signup() {
     setIsLoading(true);
 
     try {
-      await api.post('/auth/register', {
+      const registerResponse = await api.post('/auth/register', {
         email,
         password
       });
 
-      // Store email for verification page
-      localStorage.setItem('pendingVerificationEmail', email);
+      // Auto-login after registration (bypassing email verification for now)
+      // TODO: Remove this once email verification is implemented
+      const { accessToken, refreshToken } = registerResponse.data;
+
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
 
       toast({
         title: "Account created!",
-        description: "Please check your email to verify your account.",
+        description: "Welcome to TechNovAI! 🎬",
       });
 
-      // Redirect to verification pending page
-      navigate("/verify-email");
+      // Redirect directly to dashboard
+      navigate("/dashboard");
     } catch (error: any) {
       toast({
         title: "Registration failed",
