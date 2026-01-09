@@ -33,7 +33,8 @@ export function NotificationsDropdown() {
     queryKey: ['notifications'],
     queryFn: async () => {
       const response = await api.get('/notifications');
-      return response.data as Notification[];
+      // Ensure we always return an array, even if API returns null/undefined/object
+      return Array.isArray(response.data) ? response.data as Notification[] : [];
     },
     refetchInterval: 30000, // Poll every 30 seconds
     staleTime: 10000,
