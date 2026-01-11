@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    allowedHosts: ["technov.ai", ".technov.ai"],
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
