@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
@@ -27,41 +28,43 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password/:token" element={<ResetPassword />} />
-          <Route path="/verify-email" element={<VerifyEmailPending />} />
-          <Route path="/verify-email/:token" element={<VerifyEmailToken />} />
-          
-          {/* Dashboard routes */}
-          <Route path="/dashboard" element={<Dashboard />}>
-            <Route index element={<Projects />} />
-            <Route path="create" element={<CreateFilm />} />
-            <Route path="project/:id" element={<ProjectDetail />} />
-            <Route path="video/:id" element={<VideoPlayer />} />
-            <Route path="credits" element={<Credits />} />
-            <Route path="subscription" element={<Subscription />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
+            <Route path="/verify-email" element={<VerifyEmailPending />} />
+            <Route path="/verify-email/:token" element={<VerifyEmailToken />} />
+            
+            {/* Dashboard routes */}
+            <Route path="/dashboard" element={<Dashboard />}>
+              <Route index element={<Projects />} />
+              <Route path="create" element={<CreateFilm />} />
+              <Route path="project/:id" element={<ProjectDetail />} />
+              <Route path="video/:id" element={<VideoPlayer />} />
+              <Route path="credits" element={<Credits />} />
+              <Route path="subscription" element={<Subscription />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
 
-          {/* Admin routes */}
-          <Route path="/admin" element={<Dashboard />}>
-            <Route path="users" element={<AdminUsers />} />
-          </Route>
-          
-          {/* Catch-all */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+            {/* Admin routes */}
+            <Route path="/admin" element={<Dashboard />}>
+              <Route path="users" element={<AdminUsers />} />
+            </Route>
+            
+            {/* Catch-all */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 
