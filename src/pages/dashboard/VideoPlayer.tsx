@@ -53,7 +53,7 @@ export default function VideoPlayer() {
         id: data.id,
         title: data.title,
         duration: `${data.scenes?.length || 0} scenes`,
-        status: data.status,
+        status: data.state,
         finalVideoUrl: data.finalVideoUrl || undefined,
         scenes: (data.scenes || []).map((s: any, idx: number) => ({
           id: s.id,
@@ -101,7 +101,7 @@ export default function VideoPlayer() {
     if (!confirm("Delete this scene?")) return;
 
     try {
-      await api.delete(`/api/scenes/${sceneId}`);
+      await api.delete(`/scenes/${sceneId}`);
       toast({ title: "Scene deleted" });
       fetchProject(); // Refresh list
     } catch (error) {
@@ -128,7 +128,7 @@ export default function VideoPlayer() {
     // Send new order to backend by updating each scene's orderIndex
     try {
       for (let i = 0; i < newScenes.length; i++) {
-        await api.put(`/api/scenes/${newScenes[i].id}`, { orderIndex: i });
+        await api.put(`/scenes/${newScenes[i].id}`, { orderIndex: i });
       }
     } catch (error) {
       console.error("Reorder failed", error);

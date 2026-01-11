@@ -9,6 +9,26 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState, emptyStates } from "@/components/dashboard/EmptyState";
 import { api } from "@/lib/api";
 
+const mapStatus = (state: string | undefined): Project["status"] => {
+  switch (state) {
+    case "COMPLETE":
+      return "completed";
+    case "VIDEO_GENERATION":
+    case "POST_PROCESSING":
+      return "rendering";
+    case "FAILED":
+      return "failed";
+    case "SCENES_GENERATED":
+    case "USER_REVIEW":
+    case "VISUAL_IDENTITY_DECISION":
+    case "ASSETS_READY":
+      return "generating";
+    case "CREATED":
+    default:
+      return "draft";
+  }
+};
+
 const fetchProjects = async (): Promise<Project[]> => {
   try {
     const response = await api.get('/projects');
@@ -18,9 +38,9 @@ const fetchProjects = async (): Promise<Project[]> => {
     return response.data.map((p: any) => ({
       id: p.id,
       title: p.title,
-      status: p.status,
-      duration: p.finalVideoUrl ? "N/A" : "Draft",
-      createdAt: new Date(p.createdAt).toLocaleDateString(),
+      status: mapStatus(p.state || p.status),
+      duration: p.finalVideoUrl ? "Ready" : "In progress",
+      createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "Unknown",
       thumbnail: p.finalVideoUrl || undefined,
       finalVideoUrl: p.finalVideoUrl || undefined
     }));

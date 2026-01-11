@@ -35,7 +35,7 @@ const statusConfig = {
 };
 
 export function ProjectCard({ project }: ProjectCardProps) {
-  const status = statusConfig[project.status];
+  const status = statusConfig[project.status] ?? { label: "In Progress", variant: "rendering" as const };
   const { toast } = useToast();
 
   const handleDownload = async () => {

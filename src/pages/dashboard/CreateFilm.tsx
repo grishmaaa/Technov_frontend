@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 
-type Step = "story" | "scenes" | "rendering";
+type Step = "story" | "scenes" | "assets" | "rendering";
 
 interface Scene {
   id: string;
@@ -36,6 +36,7 @@ export default function CreateFilm() {
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [isGeneratingScenes, setIsGeneratingScenes] = useState(false);
+  const [isGeneratingAssets, setIsGeneratingAssets] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -85,6 +86,7 @@ export default function CreateFilm() {
 
       setScenes(mappedScenes);
       setCurrentStep("scenes");
+      await api.post(`/projects/${project.id}/review/start`);
       toast({
         title: "Scenes generated",
         description: `${mappedScenes.length} scenes created from your story.`,
@@ -104,7 +106,7 @@ export default function CreateFilm() {
 
       setRenderProgress(progress || 0);
 
-      if (status === "completed") {
+      if (status === "COMPLETE" || status === "COMPLETED") {
         if (pollingIntervalRef.current) {
           clearInterval(pollingIntervalRef.current);
         }
@@ -114,7 +116,7 @@ export default function CreateFilm() {
         });
         // Navigate to new ProjectDetail page instead of VideoPlayer
         navigate(`/dashboard/project/${id}`);
-      } else if (status === "failed") {
+      } else if (status === "FAILED") {
         if (pollingIntervalRef.current) {
           clearInterval(pollingIntervalRef.current);
         }
@@ -139,7 +141,17 @@ export default function CreateFilm() {
         throw new Error("Project ID is missing. Please regenerate scenes.");
       }
 
-      // Start the job
+      await api.post(`/projects/${projectId}/review/approve`);
+      const decision = await api.post(`/projects/${projectId}/visual-identity/decide`);
+      if (decision.data?.requiresHeroAssets) {
+        toast({
+          title: "Hero assets required",
+          description: decision.data?.reason || "Hero images are required before rendering.",
+        });
+        setCurrentStep("assets");
+        return;
+      }
+
       await api.post(`/projects/${projectId}/generate`);
 
       // 3. Start polling for render status
@@ -176,6 +188,7 @@ export default function CreateFilm() {
   const steps = [
     { key: "story", label: "Story Input" },
     { key: "scenes", label: "Scene Breakdown" },
+    { key: "assets", label: "Hero Assets" },
     { key: "rendering", label: "Rendering" },
   ];
 
@@ -337,6 +350,59 @@ export default function CreateFilm() {
                 )}
               </Button>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Step 2.5: Hero Assets */}
+      {currentStep === "assets" && (
+        <Card variant="glass" className="animate-scale-in">
+          <CardHeader>
+            <CardTitle>Hero Asset Required</CardTitle>
+            <CardDescription>
+              This story includes recurring characters. Generate a single hero reference image before rendering.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button
+              onClick={async () => {
+                if (!projectId) return;
+                setIsGeneratingAssets(true);
+                try {
+                  await api.post(`/projects/${projectId}/hero-assets/generate`);
+                  toast({
+                    title: "Hero asset ready",
+                    description: "Hero image generated. Rendering will begin next.",
+                  });
+                  setCurrentStep("rendering");
+                  await api.post(`/projects/${projectId}/generate`);
+                  pollingIntervalRef.current = setInterval(() => {
+                    pollJobStatus(projectId);
+                  }, 3000);
+                } catch (error: any) {
+                  toast({
+                    variant: "destructive",
+                    title: "Hero asset failed",
+                    description: error.response?.data?.error || "Failed to generate hero asset.",
+                  });
+                } finally {
+                  setIsGeneratingAssets(false);
+                }
+              }}
+              disabled={isGeneratingAssets}
+            >
+              {isGeneratingAssets ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Generate Hero Image
+                </>
+              )}
+            </Button>
           </CardContent>
         </Card>
       )}
