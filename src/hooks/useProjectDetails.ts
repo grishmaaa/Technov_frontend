@@ -90,7 +90,138 @@ const MOCK_PROJECT: Project = {
   ]
 };
 
-const USE_MOCK_DATA = true; // Toggle for development
+const USE_MOCK_DATA = false; // Toggle for development
+
+const mapProjectStatus = (rawStatus?: string): Project['status'] => {
+  const normalized = (rawStatus || '').toUpperCase();
+  if (['COMPLETED', 'COMPLETE'].includes(normalized)) return 'completed';
+  if (['FAILED'].includes(normalized)) return 'failed';
+  if (['QUEUED'].includes(normalized)) return 'queued';
+  if (['PROCESSING', 'VIDEO_GENERATION', 'POST_PROCESSING'].includes(normalized)) return 'processing';
+  return 'queued';
+};
+
+const mapVariantStatus = (rawStatus?: string): 'pending' | 'generating' | 'completed' | 'failed' => {
+  const normalized = (rawStatus || '').toLowerCase();
+  if (normalized === 'completed') return 'completed';
+  if (normalized === 'failed') return 'failed';
+  if (normalized === 'processing' || normalized === 'generating') return 'generating';
+  return 'pending';
+};
+
+const mapShotStatus = (rawStatus?: string): 'pending' | 'generating' | 'selecting' | 'completed' | 'failed' => {
+  const normalized = (rawStatus || '').toUpperCase();
+  if (normalized === 'COMPLETED') return 'completed';
+  if (normalized === 'FAILED') return 'failed';
+  if (normalized === 'PROCESSING') return 'generating';
+  return 'pending';
+};
+
+const inferLengthFromScenes = (scenes: Project['scenes']): Project['length'] => {
+  const totalSeconds = scenes.reduce((acc, scene) => acc + (Number(scene.duration) || 0), 0);
+  if (totalSeconds <= 0) return 'medium';
+  if (totalSeconds <= 40) return 'short';
+  if (totalSeconds <= 90) return 'medium';
+  return 'long';
+};
+
+const mapProjectData = (rawProject: any, rawScenes: any[], statusPayload?: any): Project => {
+  const statusSource = statusPayload?.status || statusPayload?.project?.status || rawProject?.state || rawProject?.status;
+  const projectStatus = mapProjectStatus(statusSource);
+
+  const scenes = (rawScenes || rawProject?.scenes || []).map((scene: any) => {
+    const shots = (scene.shots || []).map((shot: any) => ({
+      id: shot.id,
+      orderIndex: shot.orderIndex,
+      duration: Number(shot.duration) || 0,
+      status: mapShotStatus(shot.state || shot.status),
+      selectedVariantId: shot.selectedVariantId,
+      promptText: shot.prompt,
+      variants: (shot.variants || []).map((variant: any) => ({
+        id: variant.id,
+        variantIndex: variant.variantIndex,
+        status: mapVariantStatus(variant.status),
+        videoUrl: variant.videoUrl,
+        thumbnailUrl: variant.thumbnailUrl,
+        clipScore: variant.clipScore,
+        motionScore: variant.motionScore,
+        artifactScore: variant.artifactScore,
+        totalScore: variant.totalScore,
+        errorMessage: variant.errorMessage,
+        createdAt: variant.createdAt
+      }))
+    }));
+
+    const sceneStatusSource = scene.state || scene.status;
+    const sceneStatus = (() => {
+      const normalized = (sceneStatusSource || '').toUpperCase();
+      if (normalized === 'FAILED') return 'failed';
+      if (scene.videoUrl) return 'completed';
+      if (shots.length > 0 && shots.every((shot) => shot.status === 'completed')) return 'completed';
+      if (shots.some((shot) => ['generating', 'selecting'].includes(shot.status))) return 'processing';
+      if (projectStatus === 'processing') return 'processing';
+      return 'pending';
+    })();
+
+    return {
+      id: scene.id,
+      orderIndex: scene.orderIndex,
+      status: sceneStatus,
+      videoUrl: scene.videoUrl,
+      duration: Number(scene.duration) || 0,
+      actionDescription: scene.actionDescription || scene.promptText || '',
+      shots
+    };
+  });
+
+  const normalizedQuality = (rawProject?.qualityTier || rawProject?.quality || 'cinematic').toString().toLowerCase();
+  const quality = normalizedQuality === 'basic' ? 'basic' : 'cinematic';
+  const aspectRatio = (rawProject?.aspectRatio || '16:9') as Project['aspectRatio'];
+
+  const mappedProject: Project = {
+    id: rawProject.id,
+    title: rawProject.title,
+    status: projectStatus,
+    quality,
+    length: inferLengthFromScenes(scenes),
+    aspectRatio,
+    finalVideoUrl: rawProject.finalVideoUrl,
+    styleSeed: rawProject.styleSeed,
+    imagePrompt: rawProject.imagePrompt,
+    totalTokenCost: rawProject.totalTokenCost,
+    traceId: rawProject.traceId,
+    errorLog: rawProject.errorLog,
+    scenes,
+    progress: statusPayload?.progress,
+    createdAt: rawProject.createdAt,
+    updatedAt: rawProject.updatedAt
+  };
+
+  return mappedProject;
+};
+
+const buildGenerationStatus = (project: Project, statusPayload?: any): GenerationStatus => {
+  const scenesTotal = project.scenes.length;
+  const scenesCompleted = project.scenes.filter((scene) => scene.status === 'completed').length;
+  const shotsTotal = project.scenes.reduce((acc, scene) => acc + scene.shots.length, 0);
+  const shotsCompleted = project.scenes.reduce(
+    (acc, scene) => acc + scene.shots.filter((shot) => shot.status === 'completed').length,
+    0
+  );
+  const progress = Number.isFinite(statusPayload?.progress)
+    ? Number(statusPayload.progress)
+    : computeProjectProgress(project);
+
+  return {
+    status: project.status,
+    progress,
+    currentStage: project.status === 'processing' ? 'Rendering video' : undefined,
+    scenesCompleted,
+    scenesTotal,
+    shotsCompleted,
+    shotsTotal
+  };
+};
 
 interface UseProjectDetailsResult {
   project: Project | null;
@@ -128,24 +259,17 @@ export function useProjectDetails(projectId: string | undefined): UseProjectDeta
         return;
       }
 
-      const response = await api.get(`/projects/${projectId}`);
-      setProject(response.data);
-      
-      // Also fetch generation status
-      try {
-        const statusResponse = await api.get(`/projects/${projectId}/generation-status`);
-        setGenerationStatus(statusResponse.data);
-      } catch {
-        // Status endpoint may not exist
-        setGenerationStatus({
-          status: response.data.status,
-          progress: response.data.progress || computeProjectProgress(response.data),
-          scenesCompleted: 0,
-          scenesTotal: response.data.scenes?.length || 0,
-          shotsCompleted: 0,
-          shotsTotal: 0
-        });
-      }
+      const [factoryResponse, statusResponse] = await Promise.all([
+        api.get(`/projects/${projectId}/factory`),
+        api.get(`/projects/${projectId}/status`)
+      ]);
+
+      const rawProject = factoryResponse.data.project || factoryResponse.data;
+      const rawScenes = factoryResponse.data.scenes || rawProject.scenes || [];
+      const mappedProject = mapProjectData(rawProject, rawScenes, statusResponse.data);
+
+      setProject(mappedProject);
+      setGenerationStatus(buildGenerationStatus(mappedProject, statusResponse.data));
     } catch (err: any) {
       console.error('Failed to fetch project:', err);
       setError(err.response?.data?.error || err.message || 'Failed to load project');
@@ -157,34 +281,21 @@ export function useProjectDetails(projectId: string | undefined): UseProjectDeta
   // Initial fetch and polling setup
   useEffect(() => {
     fetchProject();
+  }, [fetchProject]);
 
-    // Start polling if project is in progress
-    const startPolling = () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-      
-      pollingRef.current = setInterval(async () => {
-        if (project?.status === 'processing' || project?.status === 'queued') {
-          await fetchProject();
-        } else {
-          // Stop polling if completed or failed
-          if (pollingRef.current) clearInterval(pollingRef.current);
-        }
-      }, 5000); // Poll every 5 seconds
-    };
+  useEffect(() => {
+    if (pollingRef.current) clearInterval(pollingRef.current);
 
-    startPolling();
+    if (project?.status === 'processing' || project?.status === 'queued') {
+      pollingRef.current = setInterval(() => {
+        fetchProject();
+      }, 5000);
+    }
 
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
     };
-  }, [projectId]);
-
-  // Update polling based on status changes
-  useEffect(() => {
-    if (project?.status === 'completed' || project?.status === 'failed') {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-    }
-  }, [project?.status]);
+  }, [fetchProject, project?.status]);
 
   return {
     project,

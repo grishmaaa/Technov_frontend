@@ -56,6 +56,11 @@ export default function CreateFilm() {
     };
   }, []);
 
+  const buildGenerationPayload = () => ({
+    qualityTier: quality,
+    aspectRatio
+  });
+
   const handleGenerateScenes = async () => {
     if (wordCount < minWords) {
       setError(`Please enter at least ${minWords} words to generate scenes.`);
@@ -93,7 +98,7 @@ export default function CreateFilm() {
       });
     } catch (e: any) {
       console.error(e);
-      setError(e.response?.data?.error || "Failed to generate scenes. Please try again.");
+      setError(e.response?.data?.error || e.message || "Failed to generate scenes. Please try again.");
     } finally {
       setIsGeneratingScenes(false);
     }
@@ -133,14 +138,12 @@ export default function CreateFilm() {
   };
 
   const handleStartRendering = async () => {
-    setCurrentStep("rendering");
-    setRenderProgress(0);
-
     try {
       if (!projectId) {
         throw new Error("Project ID is missing. Please regenerate scenes.");
       }
 
+      setRenderProgress(0);
       await api.post(`/projects/${projectId}/review/approve`);
       const decision = await api.post(`/projects/${projectId}/visual-identity/decide`);
       if (decision.data?.requiresHeroAssets) {
@@ -152,7 +155,8 @@ export default function CreateFilm() {
         return;
       }
 
-      await api.post(`/projects/${projectId}/generate`);
+      await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
+      setCurrentStep("rendering");
 
       // 3. Start polling for render status
       setRenderProgress(10); // Initial progress
@@ -171,7 +175,7 @@ export default function CreateFilm() {
       toast({
         variant: "destructive",
         title: "Creation failed",
-        description: error.response?.data?.error || "Failed to start rendering"
+        description: error.response?.data?.error || error.message || "Failed to start rendering"
       });
       setCurrentStep("scenes");
     }
@@ -374,8 +378,9 @@ export default function CreateFilm() {
                     title: "Hero asset ready",
                     description: "Hero image generated. Rendering will begin next.",
                   });
+                  await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
                   setCurrentStep("rendering");
-                  await api.post(`/projects/${projectId}/generate`);
+                  setRenderProgress(10);
                   pollingIntervalRef.current = setInterval(() => {
                     pollJobStatus(projectId);
                   }, 3000);
@@ -383,7 +388,7 @@ export default function CreateFilm() {
                   toast({
                     variant: "destructive",
                     title: "Hero asset failed",
-                    description: error.response?.data?.error || "Failed to generate hero asset.",
+                    description: error.response?.data?.error || error.message || "Failed to generate hero asset.",
                   });
                 } finally {
                   setIsGeneratingAssets(false);
