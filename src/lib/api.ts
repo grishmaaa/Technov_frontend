@@ -1,7 +1,10 @@
 import axios from 'axios';
 
 // Base URL - use environment variable in production, proxy in development
-const BASE_URL = import.meta.env.VITE_API_URL || '/api';
+// Backend routes are mounted at /api, so we append it
+const BASE_URL = import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api`
+    : '/api';
 
 export const api = axios.create({
     baseURL: BASE_URL,
