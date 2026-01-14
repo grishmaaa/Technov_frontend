@@ -373,7 +373,23 @@ export default function CreateFilm() {
                 if (!projectId) return;
                 setIsGeneratingAssets(true);
                 try {
-                  await api.post(`/projects/${projectId}/hero-assets/generate`);
+                  const response = await api.post(`/projects/${projectId}/hero-assets/generate`);
+
+                  // If hero assets were skipped (not required), proceed directly to rendering
+                  if (response.data?.skipped) {
+                    toast({
+                      title: "Hero assets skipped",
+                      description: response.data?.message || "Hero assets not required for this project.",
+                    });
+                    await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
+                    setCurrentStep("rendering");
+                    setRenderProgress(10);
+                    pollingIntervalRef.current = setInterval(() => {
+                      pollJobStatus(projectId);
+                    }, 3000);
+                    return;
+                  }
+
                   toast({
                     title: "Hero asset ready",
                     description: "Hero image generated. Rendering will begin next.",
