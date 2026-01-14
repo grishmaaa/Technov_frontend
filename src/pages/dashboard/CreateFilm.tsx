@@ -47,6 +47,30 @@ export default function CreateFilm() {
   const wordCount = story.trim().split(/\s+/).filter(Boolean).length;
   const minWords = 10;
 
+  // Fetch project state and navigate to correct step
+  useEffect(() => {
+    const checkProjectState = async () => {
+      if (!projectId) return;
+      try {
+        const response = await api.get(`/projects/${projectId}`);
+        const state = response.data?.state;
+
+        // Navigate to correct step based on backend state
+        if (state === 'ASSETS_READY' || state === 'VIDEO_GENERATION' || state === 'POST_PROCESSING') {
+          setCurrentStep('rendering');
+        } else if (state === 'VISUAL_IDENTITY_DECISION') {
+          setCurrentStep('assets');
+        } else if (state === 'SCENES_GENERATED' || state === 'USER_REVIEW') {
+          setCurrentStep('scenes');
+        }
+      } catch (error) {
+        console.error('Failed to fetch project state:', error);
+      }
+    };
+
+    checkProjectState();
+  }, [projectId]);
+
   // Cleanup polling on unmount
   useEffect(() => {
     return () => {
