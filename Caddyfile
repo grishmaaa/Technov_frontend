@@ -6,9 +6,16 @@
     root * /app/dist
     encode gzip
     
-    # Serve static files
-    file_server
+    # Proxy API requests to backend
+    handle /api/* {
+        reverse_proxy {$BACKEND_URL:https://technovbackend-production.up.railway.app} {
+            header_up Host {upstream_hostport}
+        }
+    }
     
-    # SPA fallback - serve index.html for all non-file requests
-    try_files {path} /index.html
+    # Serve static files
+    handle {
+        file_server
+        try_files {path} /index.html
+    }
 }
