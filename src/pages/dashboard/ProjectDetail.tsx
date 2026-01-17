@@ -164,15 +164,17 @@ export default function ProjectDetail() {
           {/* Final video player (if completed) */}
           {project.status === 'completed' && project.finalVideoUrl && (
             <Card variant="glass" className="overflow-hidden">
-              <div className="relative aspect-video bg-muted">
+              <div className="relative aspect-video bg-black">
                 <video
                   key={project.finalVideoUrl}
-                  src={project.finalVideoUrl}
                   controls
                   className="w-full h-full object-contain"
                   poster="/placeholder.svg"
                   playsInline
-                />
+                >
+                  <source src={project.finalVideoUrl} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
               </div>
               <CardContent className="py-4">
                 <div className="flex items-center justify-between">

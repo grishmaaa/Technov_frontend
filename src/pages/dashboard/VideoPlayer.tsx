@@ -267,13 +267,15 @@ export default function VideoPlayer() {
               {isPlaying && videoData?.finalVideoUrl ? (
                 <video
                   key={videoData.finalVideoUrl}
-                  src={videoData.finalVideoUrl}
                   autoPlay
                   controls
                   className="absolute inset-0 w-full h-full object-cover"
                   playsInline
                   onEnded={() => setIsPlaying(false)}
-                />
+                >
+                  <source src={videoData.finalVideoUrl} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
               ) : (
                 <>
                   {/* Placeholder for video */}
