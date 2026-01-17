@@ -51,7 +51,7 @@ export default function ProjectDetail() {
 
   const handleRetry = async () => {
     if (!id) return;
-    
+
     try {
       await api.post(`/projects/${id}/generate`);
       toast({
@@ -166,10 +166,12 @@ export default function ProjectDetail() {
             <Card variant="glass" className="overflow-hidden">
               <div className="relative aspect-video bg-muted">
                 <video
+                  key={project.finalVideoUrl}
                   src={project.finalVideoUrl}
                   controls
                   className="w-full h-full object-contain"
                   poster="/placeholder.svg"
+                  playsInline
                 />
               </div>
               <CardContent className="py-4">
@@ -201,8 +203,8 @@ export default function ProjectDetail() {
               <Settings2 className="h-5 w-5 text-primary" />
               Manufacturing Pipeline
             </h2>
-            <SceneTimeline 
-              scenes={project.scenes} 
+            <SceneTimeline
+              scenes={project.scenes}
               onRetryShot={handleRetryShot}
             />
           </div>
@@ -211,8 +213,8 @@ export default function ProjectDetail() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Pipeline Progress */}
-          <PipelineProgress 
-            status={project.status} 
+          <PipelineProgress
+            status={project.status}
             generationStatus={generationStatus}
           />
 

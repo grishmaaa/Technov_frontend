@@ -266,10 +266,12 @@ export default function VideoPlayer() {
               {/* Video Player */}
               {isPlaying && videoData?.finalVideoUrl ? (
                 <video
+                  key={videoData.finalVideoUrl}
                   src={videoData.finalVideoUrl}
                   autoPlay
                   controls
                   className="absolute inset-0 w-full h-full object-cover"
+                  playsInline
                   onEnded={() => setIsPlaying(false)}
                 />
               ) : (
