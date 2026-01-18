@@ -265,6 +265,8 @@ export default function VideoPlayer() {
                   controls
                   className="absolute inset-0 w-full h-full object-cover"
                   playsInline
+                  preload="metadata"
+                  crossOrigin="anonymous"
                   onEnded={() => setIsPlaying(false)}
                 >
                   <source src={videoData.finalVideoUrl} type="video/mp4" />

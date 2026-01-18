@@ -173,6 +173,8 @@ export default function ProjectDetail() {
                   className="w-full h-full object-contain"
                   poster="/placeholder.svg"
                   playsInline
+                  preload="metadata"
+                  crossOrigin="anonymous"
                 >
                   <source src={project.finalVideoUrl} type="video/mp4" />
                   Your browser does not support the video tag.
