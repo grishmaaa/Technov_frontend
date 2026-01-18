@@ -168,15 +168,15 @@ export default function ProjectDetail() {
             <Card variant="glass" className="overflow-hidden">
               <div className="relative aspect-video bg-black">
                 <video
-                  key={project.finalVideoUrl}
+                  key={project.id}
                   controls
+                  autoPlay
                   className="w-full h-full object-contain"
-                  poster="/placeholder.svg"
                   playsInline
-                  preload="metadata"
-                  crossOrigin="anonymous"
+                  preload="auto"
                 >
-                  <source src={project.finalVideoUrl} type="video/mp4" />
+                  {/* Use backend proxy which handles MIME type and privacy */}
+                  <source src={`/api/projects/${project.id}/stream`} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
               </div>

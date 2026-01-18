@@ -258,18 +258,18 @@ export default function VideoPlayer() {
           <Card variant="glass" className="overflow-hidden">
             <div className="relative aspect-video bg-muted">
               {/* Video Player */}
-              {isPlaying && videoData?.finalVideoUrl ? (
+              {isPlaying && id ? (
                 <video
-                  key={videoData.finalVideoUrl}
+                  key={id}
                   autoPlay
                   controls
                   className="absolute inset-0 w-full h-full object-cover"
                   playsInline
-                  preload="metadata"
-                  crossOrigin="anonymous"
+                  preload="auto"
                   onEnded={() => setIsPlaying(false)}
                 >
-                  <source src={videoData.finalVideoUrl} type="video/mp4" />
+                  {/* Use backend proxy which handles MIME type and privacy */}
+                  <source src={`/api/projects/${id}/stream`} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
               ) : (
