@@ -180,6 +180,12 @@ export default function ProjectDetail() {
         </div>
 
         <div className="flex items-center gap-2">
+          {project.status === 'completed' && (
+            <Button variant="outline" onClick={handleShare}>
+              <Share2 className="h-4 w-4 mr-2" />
+              Share
+            </Button>
+          )}
           {project.status === 'failed' && (
             <Button variant="outline" onClick={handleRetry}>
               <RefreshCw className="h-4 w-4 mr-2" />
