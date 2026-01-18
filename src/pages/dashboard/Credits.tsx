@@ -60,12 +60,20 @@ export default function Credits() {
   }, []);
 
   useEffect(() => {
-    // Fetch usage history from /api/usage-history endpoint
+    // Fetch usage history from /api/usage/history endpoint
     const fetchUsageHistory = async () => {
       try {
-        const response = await api.get('/api/usage-history');
-        setUsageHistory(response.data || []);
+        const response = await api.get('/usage/history');
+        // Map backend response to expected frontend format
+        const mapped = (response.data || []).map((item: any) => ({
+          date: new Date(item.createdAt || item.date).toLocaleDateString(),
+          project: item.description || item.project || 'Unknown',
+          seconds: item.credits || item.amount || item.seconds || 0,
+          type: item.type === 'VIDEO_GEN' ? 'Quality' : 'Fast'
+        }));
+        setUsageHistory(mapped);
       } catch (error) {
+        console.error('Failed to fetch usage history:', error);
         setUsageHistory([]);
       } finally {
         setIsLoadingHistory(false);
