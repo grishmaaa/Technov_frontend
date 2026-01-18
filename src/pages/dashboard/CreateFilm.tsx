@@ -12,7 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, AlertCircle } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, AlertCircle, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
@@ -34,6 +35,10 @@ export default function CreateFilm() {
   const [quality, setQuality] = useState<"basic" | "cinematic">("cinematic");
   const [length, setLength] = useState<"short" | "medium" | "long">("medium");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
+  const [productionStyle, setProductionStyle] = useState<"social-vlog" | "standard-clean" | "cinematic-epic" | "performance-pro">("standard-clean");
+  
+  // TODO: Replace with actual user subscription check
+  const isProUser = false;
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [isGeneratingScenes, setIsGeneratingScenes] = useState(false);
   const [isGeneratingAssets, setIsGeneratingAssets] = useState(false);
@@ -298,6 +303,68 @@ export default function CreateFilm() {
                   {error}
                 </p>
               )}
+            </div>
+
+            {/* Production Style Toggle Group */}
+            <div className="space-y-3">
+              <Label>Production Style</Label>
+              <ToggleGroup
+                type="single"
+                value={productionStyle}
+                onValueChange={(value) => {
+                  if (value) {
+                    // Only allow Pro-locked options if user is Pro
+                    if ((value === "cinematic-epic" || value === "performance-pro") && !isProUser) {
+                      return;
+                    }
+                    setProductionStyle(value as typeof productionStyle);
+                  }
+                }}
+                className="flex flex-wrap gap-2 justify-start"
+              >
+                <ToggleGroupItem
+                  value="social-vlog"
+                  className="flex-1 min-w-[140px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground px-4 py-2 rounded-lg border border-border transition-all"
+                >
+                  Social Vlog
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="standard-clean"
+                  className="flex-1 min-w-[140px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground px-4 py-2 rounded-lg border border-border transition-all"
+                >
+                  Standard Clean
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="cinematic-epic"
+                  disabled={!isProUser}
+                  className="flex-1 min-w-[140px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground px-4 py-2 rounded-lg border border-border transition-all disabled:opacity-60 disabled:cursor-not-allowed relative"
+                >
+                  <span className="flex items-center gap-2">
+                    Cinematic Epic
+                    {!isProUser && (
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                        <Lock className="h-2.5 w-2.5 mr-0.5" />
+                        PRO
+                      </Badge>
+                    )}
+                  </span>
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="performance-pro"
+                  disabled={!isProUser}
+                  className="flex-1 min-w-[140px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground px-4 py-2 rounded-lg border border-border transition-all disabled:opacity-60 disabled:cursor-not-allowed relative"
+                >
+                  <span className="flex items-center gap-2">
+                    Performance Pro
+                    {!isProUser && (
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                        <Lock className="h-2.5 w-2.5 mr-0.5" />
+                        PRO
+                      </Badge>
+                    )}
+                  </span>
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
