@@ -137,30 +137,24 @@ export default function VideoPlayer() {
     }
   };
 
-  const handleDownload = () => {
-    if (!videoData?.finalVideoUrl) {
-      toast({
-        variant: "destructive",
-        title: "Download unavailable",
-        description: "No video file available for this project.",
-      });
-      return;
-    }
+  const handleDownload = async () => {
+    if (!id) return;
 
     try {
+      toast({ title: "Preparing download..." });
+
+      // Request the special "attachment" link from backend
+      const res = await api.get(`/projects/${id}/links?action=download`);
       const link = document.createElement('a');
-      link.href = videoData.finalVideoUrl;
-      link.download = `${videoData.title.replace(/[^a-z0-9]/gi, '_')}.mp4`;
-      link.target = '_blank';
+      link.href = res.data.url;
+      link.setAttribute('download', '');
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      link.remove();
 
-      toast({
-        title: "Download started",
-        description: "Your video is being downloaded.",
-      });
+      toast({ title: "Download started!" });
     } catch (error) {
+      console.error("Download failed", error);
       toast({
         variant: "destructive",
         title: "Download failed",
