@@ -163,6 +163,43 @@ export default function VideoPlayer() {
     }
   };
 
+  // Bulletproof share handler - works on both mobile and desktop
+  const handleShare = async () => {
+    if (!id) return;
+    const shareUrl = `${window.location.origin}/v/${id}`;
+
+    // Show immediate feedback
+    toast({ title: "Generating link..." });
+
+    try {
+      // Only use native share on mobile devices where it's reliably supported
+      if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        await navigator.share({
+          title: videoData?.title || 'Check out my AI Film!',
+          text: 'I directed this with TechNovAI',
+          url: shareUrl,
+        });
+      } else {
+        throw new Error("Use clipboard fallback");
+      }
+    } catch (error) {
+      // Fallback to clipboard for desktop or if share cancelled
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({
+          title: "Link copied to clipboard!",
+          description: "Anyone with this link can watch your film."
+        });
+      } catch (clipError) {
+        toast({
+          variant: "destructive",
+          title: "Share failed",
+          description: "Please copy the URL from your browser address bar."
+        });
+      }
+    }
+  };
+
   const handleResumeGeneration = async () => {
     if (!id) return;
 
@@ -321,7 +358,7 @@ export default function VideoPlayer() {
               </div>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Button variant="outline" className="flex-1 sm:flex-none focus-ring transition-transform hover:scale-105">
+              <Button variant="outline" onClick={handleShare} className="flex-1 sm:flex-none focus-ring transition-transform hover:scale-105">
                 <Share2 className="h-4 w-4" />
                 <span className="sm:inline">Share</span>
               </Button>

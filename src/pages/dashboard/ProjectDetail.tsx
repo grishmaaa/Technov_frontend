@@ -51,33 +51,37 @@ export default function ProjectDetail() {
     }
   };
 
-  // Viral share - uses public link at /v/:id
+  // Bulletproof share handler - works on both mobile and desktop
   const handleShare = async () => {
     if (!project) return;
-
     const shareUrl = `${window.location.origin}/v/${project.id}`;
 
+    // Show immediate feedback so user knows button was clicked
+    toast({ title: "Generating link..." });
+
     try {
-      if (navigator.share) {
+      // Only use native share on mobile devices where it's reliably supported
+      if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         await navigator.share({
           title: project.title,
-          text: 'Check out the AI film I directed with TechNovAI!',
           url: shareUrl,
         });
       } else {
-        await navigator.clipboard.writeText(shareUrl);
-        toast({ title: "Share link copied to clipboard!" });
+        throw new Error("Use clipboard fallback");
       }
     } catch (error) {
-      // User cancelled share or error - try clipboard
+      // Fallback to clipboard for desktop or if share cancelled
       try {
         await navigator.clipboard.writeText(shareUrl);
-        toast({ title: "Share link copied to clipboard!" });
-      } catch {
+        toast({
+          title: "Link copied to clipboard!",
+          description: "Anyone with this link can watch your film."
+        });
+      } catch (clipError) {
         toast({
           variant: "destructive",
           title: "Share failed",
-          description: "Could not copy link to clipboard.",
+          description: "Please copy the URL from your browser address bar."
         });
       }
     }
