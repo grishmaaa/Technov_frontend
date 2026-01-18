@@ -32,10 +32,11 @@ export default function CreateFilm() {
   const [currentStep, setCurrentStep] = useState<Step>("story");
   const [story, setStory] = useState("");
   const [artisticAtmosphere, setArtisticAtmosphere] = useState("photorealistic");
-  const [quality, setQuality] = useState<"basic" | "cinematic">("cinematic");
-  const [length, setLength] = useState<"short" | "medium" | "long">("medium");
+  const [quality, setQuality] = useState<"basic" | "standard" | "ultra-cinema">("basic");
+  const [length, setLength] = useState<"standard" | "extended">("standard");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
   const [productionStyle, setProductionStyle] = useState<"social-vlog" | "standard-clean" | "cinematic-epic" | "performance-pro">("standard-clean");
+  const [contentFocus, setContentFocus] = useState<"pure-visuals" | "balanced-narrative" | "performance-driven">("pure-visuals");
   
   // TODO: Replace with actual user subscription check
   const isProUser = false;
@@ -105,7 +106,8 @@ export default function CreateFilm() {
         length,
         aspectRatio,
         artisticAtmosphere,
-        productionStyle
+        productionStyle,
+        contentFocus
       });
 
       const { scenes: apiScenes, project } = response.data;
@@ -371,42 +373,111 @@ export default function CreateFilm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="artisticAtmosphere">Artistic Atmosphere</Label>
-                <Select value={artisticAtmosphere} onValueChange={setArtisticAtmosphere}>
+                <Select 
+                  value={artisticAtmosphere} 
+                  onValueChange={(v) => {
+                    // Prevent selecting PRO-locked options for base users
+                    if (!isProUser && (v === "cyberpunk" || v === "modern-anime" || v === "hand-drawn-sketch")) {
+                      return;
+                    }
+                    setArtisticAtmosphere(v);
+                  }}
+                >
                   <SelectTrigger id="artisticAtmosphere" className="focus-ring">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="photorealistic">Photorealistic</SelectItem>
-                    <SelectItem value="cyberpunk">Cyberpunk</SelectItem>
                     <SelectItem value="film-noir">Film Noir</SelectItem>
-                    <SelectItem value="anime">Anime</SelectItem>
                     <SelectItem value="vintage-35mm">Vintage 35mm</SelectItem>
-                    <SelectItem value="hand-drawn-sketch">Hand-drawn Sketch</SelectItem>
+                    <SelectItem value="cyberpunk" disabled={!isProUser}>
+                      <span className="flex items-center gap-2">
+                        Cyberpunk
+                        {!isProUser && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                            <Lock className="h-2.5 w-2.5 mr-0.5" />
+                            PRO
+                          </Badge>
+                        )}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="modern-anime" disabled={!isProUser}>
+                      <span className="flex items-center gap-2">
+                        Modern Anime
+                        {!isProUser && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                            <Lock className="h-2.5 w-2.5 mr-0.5" />
+                            PRO
+                          </Badge>
+                        )}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="hand-drawn-sketch" disabled={!isProUser}>
+                      <span className="flex items-center gap-2">
+                        Hand-drawn Sketch
+                        {!isProUser && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                            <Lock className="h-2.5 w-2.5 mr-0.5" />
+                            PRO
+                          </Badge>
+                        )}
+                      </span>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="quality">Quality</Label>
-                <Select value={quality} onValueChange={(v) => setQuality(v as "basic" | "cinematic")}>
-                  <SelectTrigger id="quality" className="focus-ring">
+                <Select 
+                  value={isProUser ? quality : "basic"} 
+                  onValueChange={(v) => setQuality(v as "basic" | "standard" | "ultra-cinema")}
+                  disabled={!isProUser}
+                >
+                  <SelectTrigger id="quality" className={`focus-ring ${!isProUser ? "opacity-60 cursor-not-allowed" : ""}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="basic">Basic (Faster)</SelectItem>
-                    <SelectItem value="cinematic">Cinematic (Best Quality)</SelectItem>
+                    <SelectItem value="basic">Basic</SelectItem>
+                    {isProUser && (
+                      <>
+                        <SelectItem value="standard">Standard</SelectItem>
+                        <SelectItem value="ultra-cinema">Ultra Cinema</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
+                {!isProUser && (
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Lock className="h-3 w-3" />
+                    Upgrade to Pro for more quality options
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="length">Length</Label>
-                <Select value={length} onValueChange={(v) => setLength(v as "short" | "medium" | "long")}>
+                <Select 
+                  value={length} 
+                  onValueChange={(v) => {
+                    if (!isProUser && v === "extended") return;
+                    setLength(v as "standard" | "extended");
+                  }}
+                >
                   <SelectTrigger id="length" className="focus-ring">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="short">Short (~30s)</SelectItem>
-                    <SelectItem value="medium">Medium (~60s)</SelectItem>
-                    <SelectItem value="long">Long (~120s)</SelectItem>
+                    <SelectItem value="standard">Standard (25s)</SelectItem>
+                    <SelectItem value="extended" disabled={!isProUser}>
+                      <span className="flex items-center gap-2">
+                        Extended Cinematic (65s)
+                        {!isProUser && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                            <Lock className="h-2.5 w-2.5 mr-0.5" />
+                            PRO
+                          </Badge>
+                        )}
+                      </span>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -421,6 +492,50 @@ export default function CreateFilm() {
                     <SelectItem value="9:16">9:16 (Portrait)</SelectItem>
                     <SelectItem value="1:1">1:1 (Square)</SelectItem>
                     <SelectItem value="4:3">4:3 (Classic)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="contentFocus">Dialogue & Scene Mix</Label>
+                <Select 
+                  value={contentFocus} 
+                  onValueChange={(v) => {
+                    if (!isProUser && v === "performance-driven") return;
+                    setContentFocus(v as "pure-visuals" | "balanced-narrative" | "performance-driven");
+                  }}
+                >
+                  <SelectTrigger id="contentFocus" className="focus-ring">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pure-visuals">
+                      <div className="flex flex-col">
+                        <span>Pure Visuals (No Dialogue)</span>
+                        <span className="text-xs text-muted-foreground">Focus on scenery and action</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="balanced-narrative">
+                      <div className="flex flex-col">
+                        <span>Balanced Narrative (50/50)</span>
+                        <span className="text-xs text-muted-foreground">Mix of visuals and short lines</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="performance-driven" disabled={!isProUser}>
+                      <div className="flex items-start gap-2">
+                        <div className="flex flex-col">
+                          <span className="flex items-center gap-2">
+                            Performance Driven (Dialogue Focused)
+                            {!isProUser && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                                <Lock className="h-2.5 w-2.5 mr-0.5" />
+                                PRO
+                              </Badge>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground">Focus on character speech and perfect lip-sync</span>
+                        </div>
+                      </div>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
