@@ -466,7 +466,7 @@ export default function CreateFilm() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="standard">Standard (25s)</SelectItem>
+                    <SelectItem value="standard">Standard (10-12s)</SelectItem>
                     <SelectItem value="extended" disabled={!isProUser}>
                       <span className="flex items-center gap-2">
                         Extended Cinematic (65s)
