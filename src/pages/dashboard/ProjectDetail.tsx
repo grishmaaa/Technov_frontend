@@ -175,8 +175,8 @@ export default function ProjectDetail() {
                   playsInline
                   preload="auto"
                 >
-                  {/* Use backend proxy which handles MIME type and privacy */}
-                  <source src={`/api/projects/${project.id}/stream`} type="video/mp4" />
+                  {/* Pass token in URL since browsers can't send headers with video tags */}
+                  <source src={`/api/projects/${project.id}/stream?token=${localStorage.getItem('accessToken')}`} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
               </div>
