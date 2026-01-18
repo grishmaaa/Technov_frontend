@@ -37,6 +37,7 @@ export default function CreateFilm() {
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
   const [productionStyle, setProductionStyle] = useState<"social-vlog" | "standard-clean" | "cinematic-epic" | "performance-pro">("standard-clean");
   const [contentFocus, setContentFocus] = useState<"pure-visuals" | "balanced-narrative" | "performance-driven">("pure-visuals");
+  const [visualMood, setVisualMood] = useState<"neutral-auto" | "raw-gritty" | "golden-ethereal" | "high-contrast-noir" | "hyper-saturated">("neutral-auto");
   
   // TODO: Replace with actual user subscription check
   const isProUser = false;
@@ -107,7 +108,8 @@ export default function CreateFilm() {
         aspectRatio,
         artisticAtmosphere,
         productionStyle,
-        contentFocus
+        contentFocus,
+        visualMood
       });
 
       const { scenes: apiScenes, project } = response.data;
@@ -533,6 +535,82 @@ export default function CreateFilm() {
                             )}
                           </span>
                           <span className="text-xs text-muted-foreground">Focus on character speech and perfect lip-sync</span>
+                        </div>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="visualMood">Cinematic Mood</Label>
+                <Select 
+                  value={visualMood} 
+                  onValueChange={(v) => {
+                    if (!isProUser && (v === "golden-ethereal" || v === "high-contrast-noir" || v === "hyper-saturated")) return;
+                    setVisualMood(v as typeof visualMood);
+                  }}
+                >
+                  <SelectTrigger id="visualMood" className="focus-ring">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="neutral-auto">
+                      <div className="flex flex-col">
+                        <span>Neutral / Auto</span>
+                        <span className="text-xs text-muted-foreground">The AI decides what's best</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="raw-gritty">
+                      <div className="flex flex-col">
+                        <span>Raw & Gritty</span>
+                        <span className="text-xs text-muted-foreground">Natural lighting, realistic shadows, high detail</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="golden-ethereal" disabled={!isProUser}>
+                      <div className="flex items-start gap-2">
+                        <div className="flex flex-col">
+                          <span className="flex items-center gap-2">
+                            Golden & Ethereal
+                            {!isProUser && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                                <Lock className="h-2.5 w-2.5 mr-0.5" />
+                                PRO
+                              </Badge>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground">Soft glows, warm light, dreamy atmosphere</span>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="high-contrast-noir" disabled={!isProUser}>
+                      <div className="flex items-start gap-2">
+                        <div className="flex flex-col">
+                          <span className="flex items-center gap-2">
+                            High-Contrast Noir
+                            {!isProUser && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                                <Lock className="h-2.5 w-2.5 mr-0.5" />
+                                PRO
+                              </Badge>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground">Moody, deep blacks, dramatic Chiaroscuro lighting</span>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="hyper-saturated" disabled={!isProUser}>
+                      <div className="flex items-start gap-2">
+                        <div className="flex flex-col">
+                          <span className="flex items-center gap-2">
+                            Hyper-Saturated
+                            {!isProUser && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                                <Lock className="h-2.5 w-2.5 mr-0.5" />
+                                PRO
+                              </Badge>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground">Popping colors, vibrant energy, punchy visuals</span>
                         </div>
                       </div>
                     </SelectItem>
