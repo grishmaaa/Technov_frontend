@@ -23,6 +23,7 @@ import Subscription from "./pages/dashboard/Subscription";
 import Settings from "./pages/dashboard/Settings";
 import AdminUsers from "./pages/admin/Users";
 import NotFound from "./pages/NotFound";
+import PublicView from "./pages/PublicView";
 
 const queryClient = new QueryClient();
 
@@ -42,7 +43,9 @@ const App = () => (
             <Route path="/reset-password/:token" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmailPending />} />
             <Route path="/verify-email/:token" element={<VerifyEmailToken />} />
-            
+
+            {/* Public video share - THE VIRAL LINK */}
+            <Route path="/v/:id" element={<PublicView />} />
             {/* Dashboard routes */}
             <Route path="/dashboard" element={<Dashboard />}>
               <Route index element={<Projects />} />
@@ -58,7 +61,7 @@ const App = () => (
             <Route path="/admin" element={<Dashboard />}>
               <Route path="users" element={<AdminUsers />} />
             </Route>
-            
+
             {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
           </Routes>

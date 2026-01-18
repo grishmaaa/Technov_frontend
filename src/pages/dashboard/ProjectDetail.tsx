@@ -51,6 +51,38 @@ export default function ProjectDetail() {
     }
   };
 
+  // Viral share - uses public link at /v/:id
+  const handleShare = async () => {
+    if (!project) return;
+
+    const shareUrl = `${window.location.origin}/v/${project.id}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: project.title,
+          text: 'Check out the AI film I directed with TechNovAI!',
+          url: shareUrl,
+        });
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({ title: "Share link copied to clipboard!" });
+      }
+    } catch (error) {
+      // User cancelled share or error - try clipboard
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({ title: "Share link copied to clipboard!" });
+      } catch {
+        toast({
+          variant: "destructive",
+          title: "Share failed",
+          description: "Could not copy link to clipboard.",
+        });
+      }
+    }
+  };
+
   const handleRetry = async () => {
     if (!id) return;
 
@@ -189,7 +221,7 @@ export default function ProjectDetail() {
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={handleShare}>
                       <Share2 className="h-4 w-4 mr-2" />
                       Share
                     </Button>
