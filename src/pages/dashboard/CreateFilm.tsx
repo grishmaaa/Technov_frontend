@@ -495,7 +495,7 @@ export default function CreateFilm() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <Label htmlFor="contentFocus">Dialogue & Scene Mix</Label>
                 <Select 
                   value={contentFocus} 
