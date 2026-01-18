@@ -31,7 +31,7 @@ interface Scene {
 export default function CreateFilm() {
   const [currentStep, setCurrentStep] = useState<Step>("story");
   const [story, setStory] = useState("");
-  const [style, setStyle] = useState("cinematic");
+  const [artisticAtmosphere, setArtisticAtmosphere] = useState("photorealistic");
   const [quality, setQuality] = useState<"basic" | "cinematic">("cinematic");
   const [length, setLength] = useState<"short" | "medium" | "long">("medium");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
@@ -104,7 +104,8 @@ export default function CreateFilm() {
         quality,
         length,
         aspectRatio,
-        style
+        artisticAtmosphere,
+        productionStyle
       });
 
       const { scenes: apiScenes, project } = response.data;
@@ -369,17 +370,18 @@ export default function CreateFilm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="style">Visual Style</Label>
-                <Select value={style} onValueChange={setStyle}>
-                  <SelectTrigger id="style" className="focus-ring">
+                <Label htmlFor="artisticAtmosphere">Artistic Atmosphere</Label>
+                <Select value={artisticAtmosphere} onValueChange={setArtisticAtmosphere}>
+                  <SelectTrigger id="artisticAtmosphere" className="focus-ring">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cinematic">Cinematic</SelectItem>
-                    <SelectItem value="documentary">Documentary</SelectItem>
-                    <SelectItem value="vlog">Vlog</SelectItem>
-                    <SelectItem value="trailer">Trailer</SelectItem>
-                    <SelectItem value="noir">Film Noir</SelectItem>
+                    <SelectItem value="photorealistic">Photorealistic</SelectItem>
+                    <SelectItem value="cyberpunk">Cyberpunk</SelectItem>
+                    <SelectItem value="film-noir">Film Noir</SelectItem>
+                    <SelectItem value="anime">Anime</SelectItem>
+                    <SelectItem value="vintage-35mm">Vintage 35mm</SelectItem>
+                    <SelectItem value="hand-drawn-sketch">Hand-drawn Sketch</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
