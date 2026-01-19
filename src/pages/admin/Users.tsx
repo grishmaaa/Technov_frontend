@@ -52,7 +52,7 @@ const MOCK_USERS: User[] = [
   { id: "6", email: "director@hollywood.com", plan: "basic", credits: 25, role: "user", createdAt: "2025-01-01T08:00:00Z" },
 ];
 
-const USE_MOCK_DATA = true; // Set to false when backend is ready
+const USE_MOCK_DATA = false; // Connected to real backend
 
 export default function AdminUsers() {
   const navigate = useNavigate();
