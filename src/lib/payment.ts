@@ -20,7 +20,7 @@ interface PaymentOptions {
 export const initiatePayment = async (plan: string) => {
     try {
         // Create order from backend
-        const response = await api.post('/api/payments/create-order', { plan });
+        const response = await api.post('/payments/create-order', { plan });
         return response.data;
     } catch (error: any) {
         throw new Error(error.response?.data?.error || 'Failed to create payment order');
@@ -58,7 +58,7 @@ export const openRazorpayCheckout = (options: PaymentOptions) => {
         handler: async function (response: any) {
             try {
                 // Verify payment on backend
-                const verifyResponse = await api.post('/api/payments/verify', {
+                const verifyResponse = await api.post('/payments/verify', {
                     razorpay_order_id: response.razorpay_order_id,
                     razorpay_payment_id: response.razorpay_payment_id,
                     razorpay_signature: response.razorpay_signature,
