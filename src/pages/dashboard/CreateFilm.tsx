@@ -38,10 +38,28 @@ export default function CreateFilm() {
   const [productionStyle, setProductionStyle] = useState<"social-vlog" | "standard-clean" | "cinematic-epic" | "performance-pro">("standard-clean");
   const [contentFocus, setContentFocus] = useState<"pure-visuals" | "balanced-narrative" | "performance-driven">("pure-visuals");
   const [visualMood, setVisualMood] = useState<"neutral-auto" | "raw-gritty" | "golden-ethereal" | "high-contrast-noir" | "hyper-saturated">("neutral-auto");
-  
-  // TODO: Replace with actual user subscription check
-  const isProUser = false;
+
+  // Dynamic Pro user check from API
+  const [isProUser, setIsProUser] = useState(false);
   const [scenes, setScenes] = useState<Scene[]>([]);
+
+  // Check user's plan on component mount
+  useEffect(() => {
+    const checkUserPlan = async () => {
+      try {
+        const response = await api.get('/auth/me');
+        const plan = response.data.plan;
+        // A user is considered "Pro" if their plan is 'pro' or 'elite'
+        setIsProUser(plan === 'pro' || plan === 'elite');
+      } catch (error) {
+        console.error("Failed to check user plan:", error);
+        // Default to false if the check fails
+        setIsProUser(false);
+      }
+    };
+
+    checkUserPlan();
+  }, []);
   const [isGeneratingScenes, setIsGeneratingScenes] = useState(false);
   const [isGeneratingAssets, setIsGeneratingAssets] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
@@ -375,8 +393,8 @@ export default function CreateFilm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="artisticAtmosphere">Artistic Atmosphere</Label>
-                <Select 
-                  value={artisticAtmosphere} 
+                <Select
+                  value={artisticAtmosphere}
                   onValueChange={(v) => {
                     // Prevent selecting PRO-locked options for base users
                     if (!isProUser && (v === "cyberpunk" || v === "modern-anime" || v === "hand-drawn-sketch")) {
@@ -430,8 +448,8 @@ export default function CreateFilm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="quality">Quality</Label>
-                <Select 
-                  value={isProUser ? quality : "basic"} 
+                <Select
+                  value={isProUser ? quality : "basic"}
                   onValueChange={(v) => setQuality(v as "basic" | "standard" | "ultra-cinema")}
                   disabled={!isProUser}
                 >
@@ -457,8 +475,8 @@ export default function CreateFilm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="length">Length</Label>
-                <Select 
-                  value={length} 
+                <Select
+                  value={length}
                   onValueChange={(v) => {
                     if (!isProUser && v === "extended") return;
                     setLength(v as "standard" | "extended");
@@ -499,8 +517,8 @@ export default function CreateFilm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="contentFocus">Dialogue & Scene Mix</Label>
-                <Select 
-                  value={contentFocus} 
+                <Select
+                  value={contentFocus}
                   onValueChange={(v) => {
                     if (!isProUser && v === "performance-driven") return;
                     setContentFocus(v as "pure-visuals" | "balanced-narrative" | "performance-driven");
@@ -543,8 +561,8 @@ export default function CreateFilm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="visualMood">Cinematic Mood</Label>
-                <Select 
-                  value={visualMood} 
+                <Select
+                  value={visualMood}
                   onValueChange={(v) => {
                     if (!isProUser && (v === "golden-ethereal" || v === "high-contrast-noir" || v === "hyper-saturated")) return;
                     setVisualMood(v as typeof visualMood);
