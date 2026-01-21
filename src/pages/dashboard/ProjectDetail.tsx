@@ -33,12 +33,10 @@ export default function ProjectDetail() {
 
       // Request the special "attachment" link from backend
       const res = await api.get(`/projects/${id}/links?action=download`);
-      const link = document.createElement('a');
-      link.href = res.data.url;
-      link.setAttribute('download', '');
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+
+      // Use direct navigation instead of simulated click
+      // This is more reliable on mobile browsers (Chrome, Safari)
+      window.location.href = res.data.url;
 
       toast({ title: "Download started!" });
     } catch (error) {
@@ -46,7 +44,7 @@ export default function ProjectDetail() {
       toast({
         variant: "destructive",
         title: "Download failed",
-        description: "Failed to download the video.",
+        description: "Failed to download the video. Please try again.",
       });
     }
   };
