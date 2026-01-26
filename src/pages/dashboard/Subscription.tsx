@@ -36,8 +36,8 @@ export default function Subscription() {
     {
       id: "basic",
       name: "Basic",
-      price: "$299.99",
-      period: "/month",
+      price: "₹1",
+      period: "/month (Test)",
       description: "30 videos per month",
       features: [
         "30 Fast renders per month",
@@ -51,8 +51,8 @@ export default function Subscription() {
     {
       id: "pro",
       name: "Pro",
-      price: "$769.99",
-      period: "/month",
+      price: "₹2",
+      period: "/month (Test)",
       description: "30 quality videos per month",
       features: [
         "30 Quality renders per month",
@@ -68,8 +68,8 @@ export default function Subscription() {
     {
       id: "elite",
       name: "Elite",
-      price: "$1499.99",
-      period: "/month",
+      price: "₹3",
+      period: "/month (Test)",
       description: "Ultimate power for studios",
       features: [
         "Unlimited Fast Renders (Veo Fast)",
@@ -212,7 +212,7 @@ export default function Subscription() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
-                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "$299.99" : "$769.99"}</div>
+                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "₹1" : (currentPlan === "pro" ? "₹2" : "₹3")}</div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
