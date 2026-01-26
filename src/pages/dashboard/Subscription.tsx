@@ -120,7 +120,7 @@ export default function Subscription() {
     try {
       // Call Backend to get Mock Session
       toast({ title: "Connecting to Secure Payment..." });
-      const response = await api.post('/payments/create-checkout-session', { planId });
+      const response = await api.post('/payments/create-checkout-session', { plan: planId });
 
       toast({ title: "Redirecting to Checkout..." });
       // "Redirect" to the mock URL
