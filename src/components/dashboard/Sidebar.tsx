@@ -100,6 +100,9 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
             <div className="text-xs text-muted-foreground mb-1">Current Plan</div>
             <div className="font-semibold text-sm">{userPlan}</div>
             <div className="text-xs text-primary mt-1">{planFeatures}</div>
+            <div className="text-[10px] text-muted-foreground mt-1 opacity-50">
+              Role: {isAdmin ? 'Admin' : 'User'}
+            </div>
           </div>
         )}
         <Button
