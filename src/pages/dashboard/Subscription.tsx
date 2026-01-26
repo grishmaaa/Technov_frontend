@@ -118,19 +118,56 @@ export default function Subscription() {
     setUpgrading(true);
 
     try {
-      // Call Backend to get Mock Session
-      toast({ title: "Connecting to Secure Payment..." });
-      const response = await api.post('/payments/create-checkout-session', { plan: planId });
+      // 1. Create Order on Backend
+      toast({ title: "Initializing Secure Payment..." });
+      const { data } = await api.post('/payments/create-checkout-session', { plan: planId });
 
-      toast({ title: "Redirecting to Checkout..." });
-      // "Redirect" to the mock URL
-      window.location.href = response.data.url;
+      if (!data.orderId) {
+        throw new Error("Failed to receive order ID");
+      }
+
+      // 2. Open Razorpay Checkout
+      const options = {
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "TechNovAI",
+        description: `Upgrade to ${data.planName}`,
+        order_id: data.orderId,
+        handler: async function (response: any) {
+          toast({ title: "Verifying Payment...", description: "Please wait." });
+          try {
+            await api.post('/payments/verify', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            });
+            toast({ title: "Success!", description: "Plan upgraded successfully." });
+            window.location.reload();
+          } catch (verifyError) {
+            console.error("Verification failed", verifyError);
+            toast({ variant: "destructive", title: "Verification Failed", description: "Payment succeeded but verification failed. Contact support." });
+          }
+        },
+        prefill: {
+          name: data.user.name,
+          email: data.user.email
+        },
+        theme: {
+          color: "#8b5cf6"
+        }
+      };
+
+      const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.open();
+      setUpgrading(false);
 
     } catch (error: any) {
+      console.error("Payment init failed", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error.response?.data?.error || "Failed to initiate payment",
+        title: "Payment Error",
+        description: error.response?.data?.error || error.message || "Failed to initiate payment",
       });
       setUpgrading(false);
     }
