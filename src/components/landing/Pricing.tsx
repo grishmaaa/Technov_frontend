@@ -11,7 +11,7 @@ const plans = [
     description: "Perfect for creators getting started",
     features: [
       "30 Fast renders per month",
-      "Up to 90 second videos",
+      "Up to 40 second videos",
       "720p export quality",
       "Basic scene editing",
       "Email support",
@@ -26,7 +26,7 @@ const plans = [
     description: "For serious creators and professionals",
     features: [
       "30 Quality renders per month",
-      "Up to 120 second videos",
+      "Up to 300 second videos",
       "1080p export quality",
       "Advanced scene control",
       "Priority rendering queue",
@@ -35,6 +35,22 @@ const plans = [
     ],
     cta: "Go Pro",
     popular: true,
+  },
+  {
+    name: "Elite",
+    price: "$1499.99",
+    period: "/month",
+    description: "Ultimate power for studios",
+    features: [
+      "Unlimited Fast Renders (Veo Fast)",
+      "Up to 10 minute videos",
+      "4K export quality",
+      "Cinematic & Performance Styles",
+      "Dedicated account manager",
+      "Custom brand models",
+    ],
+    cta: "Contact Sales",
+    popular: false,
   },
 ];
 

@@ -38,9 +38,14 @@ export default function CreateFilm() {
   const [productionStyle, setProductionStyle] = useState<"social-vlog" | "standard-clean" | "cinematic-epic" | "performance-pro">("standard-clean");
   const [contentFocus, setContentFocus] = useState<"pure-visuals" | "balanced-narrative" | "performance-driven">("pure-visuals");
   const [visualMood, setVisualMood] = useState<"neutral-auto" | "raw-gritty" | "golden-ethereal" | "high-contrast-noir" | "hyper-saturated">("neutral-auto");
+  const [audioMode, setAudioMode] = useState<"NO_DIALOGUE" | "DIALOGUE_ONLY" | "MIX">("MIX");
+  const [textMode, setTextMode] = useState<"NO_TEXT" | "TEXT_ONLY" | "TEXT_PLUS_VO">("TEXT_ONLY");
 
-  // Dynamic Pro user check from API
-  const [isProUser, setIsProUser] = useState(false);
+  // Dynamic Plan check
+  const [userPlan, setUserPlan] = useState<"basic" | "pro" | "elite">("basic");
+  const isProUser = userPlan === 'pro' || userPlan === 'elite';
+  const isEliteUser = userPlan === 'elite';
+  const [credits, setCredits] = useState(0);
   const [scenes, setScenes] = useState<Scene[]>([]);
 
   // Check user's plan on component mount
@@ -48,13 +53,10 @@ export default function CreateFilm() {
     const checkUserPlan = async () => {
       try {
         const response = await api.get('/auth/me');
-        const plan = response.data.plan;
-        // A user is considered "Pro" if their plan is 'pro' or 'elite'
-        setIsProUser(plan === 'pro' || plan === 'elite');
+        setUserPlan(response.data.plan || "basic");
+        setCredits(response.data.credits || 0);
       } catch (error) {
         console.error("Failed to check user plan:", error);
-        // Default to false if the check fails
-        setIsProUser(false);
       }
     };
 
@@ -127,7 +129,9 @@ export default function CreateFilm() {
         artisticAtmosphere,
         productionStyle,
         contentFocus,
-        visualMood
+        visualMood,
+        audioMode, // Pass new mode
+        textMode   // Pass new mode
       });
 
       const { scenes: apiScenes, project } = response.data;
@@ -449,20 +453,28 @@ export default function CreateFilm() {
               <div className="space-y-2">
                 <Label htmlFor="quality">Quality</Label>
                 <Select
-                  value={isProUser ? quality : "basic"}
-                  onValueChange={(v) => setQuality(v as "basic" | "standard" | "ultra-cinema")}
+                  value={quality}
+                  onValueChange={(v) => setQuality(v as any)}
                   disabled={!isProUser}
                 >
                   <SelectTrigger id="quality" className={`focus-ring ${!isProUser ? "opacity-60 cursor-not-allowed" : ""}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="basic">Basic</SelectItem>
+                    <SelectItem value="basic">Basic (Standard)</SelectItem>
                     {isProUser && (
                       <>
-                        <SelectItem value="standard">Standard</SelectItem>
+                        <SelectItem value="standard">Standard HD</SelectItem>
                         <SelectItem value="ultra-cinema">Ultra Cinema</SelectItem>
                       </>
+                    )}
+                    {isEliteUser && (
+                      <SelectItem value="fast">
+                        <span className="flex items-center gap-2">
+                          Veo Fast (Elite)
+                          <Badge variant="secondary" className="px-1 py-0 bg-amber-500/20 text-amber-500 text-[10px]">FAST</Badge>
+                        </span>
+                      </SelectItem>
                     )}
                   </SelectContent>
                 </Select>
@@ -472,6 +484,26 @@ export default function CreateFilm() {
                     Upgrade to Pro for more quality options
                   </p>
                 )}
+                {!isEliteUser && isProUser && (
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Lock className="h-3 w-3" />
+                    Upgrade to Elite for Veo Fast
+                  </p>
+                )}
+              </div>
+
+              {/* Credit Cost Display */}
+              <div className="md:col-span-2 bg-secondary/20 p-3 rounded-lg flex items-center justify-between border border-border/50">
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">Estimated Cost</span>
+                  <span className="text-xs text-muted-foreground">1 second = 1 credit</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold text-primary">
+                    ~{(length === 'extended' ? 65 : 12)} Credits
+                  </div>
+                  <span className="text-xs text-muted-foreground">Your Balance: {credits}</span>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="length">Length</Label>
@@ -632,6 +664,37 @@ export default function CreateFilm() {
                         </div>
                       </div>
                     </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* New Audio & Text Controls (Veo Features) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="audioMode">Dialogue Mode</Label>
+                <Select value={audioMode} onValueChange={(v) => setAudioMode(v as any)}>
+                  <SelectTrigger id="audioMode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NO_DIALOGUE">No Dialogue (Ambient Only)</SelectItem>
+                    <SelectItem value="DIALOGUE_ONLY">Dialogue Only (No VO)</SelectItem>
+                    <SelectItem value="MIX">Mix (Dialogue + Optional VO)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="textMode">On-Screen Text</Label>
+                <Select value={textMode} onValueChange={(v) => setTextMode(v as any)}>
+                  <SelectTrigger id="textMode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NO_TEXT">No Text (Clean)</SelectItem>
+                    <SelectItem value="TEXT_ONLY">Text Only (If Requested)</SelectItem>
+                    <SelectItem value="TEXT_PLUS_VO">Text + Voiceover</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

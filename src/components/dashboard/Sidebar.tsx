@@ -136,7 +136,7 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
 }
 
 // Mock mode for UI preview - set to false when backend is ready
-const USE_MOCK_ADMIN = true;
+const USE_MOCK_ADMIN = false;
 
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);

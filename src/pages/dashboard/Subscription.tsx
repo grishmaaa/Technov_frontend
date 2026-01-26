@@ -41,7 +41,7 @@ export default function Subscription() {
       description: "30 videos per month",
       features: [
         "30 Fast renders per month",
-        "Up to 90 second videos",
+        "Up to 40 second videos",
         "720p export quality",
         "Basic scene editing",
         "Email support",
@@ -56,7 +56,7 @@ export default function Subscription() {
       description: "30 quality videos per month",
       features: [
         "30 Quality renders per month",
-        "Up to 120 second videos",
+        "Up to 300 second videos",
         "1080p export quality",
         "Advanced scene control",
         "Priority rendering queue",
@@ -64,6 +64,21 @@ export default function Subscription() {
         "Priority support",
       ],
       current: currentPlan === "pro",
+    },
+    {
+      id: "elite",
+      name: "Elite",
+      price: "$1499.99",
+      period: "/month",
+      description: "Ultimate power for studios",
+      features: [
+        "Unlimited Fast Renders (Veo Fast)",
+        "Up to 10 minute videos",
+        "4K export quality",
+        "Cinematic & Performance Styles",
+        "Dedicated account manager",
+      ],
+      current: currentPlan === "elite",
     },
   ];
 

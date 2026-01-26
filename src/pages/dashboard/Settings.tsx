@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,11 +7,23 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { User, Lock, Bell, Trash2, Loader2, Eye, EyeOff, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { api } from "@/lib/api";
 
 export default function Settings() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isPasswordLoading, setIsPasswordLoading] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+
+  // Profile State
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+
+  // Password State
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   const [notifications, setNotifications] = useState({
     email: true,
     renderComplete: true,
@@ -19,14 +31,60 @@ export default function Settings() {
   });
   const { toast } = useToast();
 
+  // Fetch User Data
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await api.get('/auth/me');
+        setName(res.data.name || "");
+        setEmail(res.data.email || "");
+      } catch (e) {
+        console.error("Failed to fetch user", e);
+      }
+    };
+    fetchUser();
+  }, []);
+
   const handleSave = async () => {
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    toast({
-      title: "Settings saved",
-      description: "Your changes have been saved successfully.",
-    });
-    setIsLoading(false);
+    try {
+      await api.put('/auth/me', { name });
+      toast({
+        title: "Profile updated",
+        description: "Your account information has been saved.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: error.response?.data?.error || "Could not update profile"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (newPassword !== confirmPassword) {
+      toast({ variant: "destructive", title: "Passwords do not match" });
+      return;
+    }
+    setIsPasswordLoading(true);
+    try {
+      await api.post('/auth/change-password', { currentPassword, newPassword });
+      toast({ title: "Password changed successfully" });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Change password failed",
+        description: error.response?.data?.error || "Could not change password"
+      });
+    } finally {
+      setIsPasswordLoading(false);
+    }
   };
 
   return (
@@ -50,40 +108,31 @@ export default function Settings() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="firstName">First Name</Label>
-              <Input 
-                id="firstName" 
-                defaultValue="John" 
-                variant="glass" 
-                className="focus-ring transition-all focus:border-primary"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="lastName">Last Name</Label>
-              <Input 
-                id="lastName" 
-                defaultValue="Doe" 
-                variant="glass"
-                className="focus-ring transition-all focus:border-primary"
-              />
-            </div>
-          </div>
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input 
-              id="email" 
-              type="email" 
-              defaultValue="john@example.com" 
+            <Label htmlFor="name">Full Name</Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               variant="glass"
               className="focus-ring transition-all focus:border-primary"
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              disabled
+              variant="glass"
+              className="focus-ring transition-all focus:border-primary opacity-60"
+            />
+          </div>
         </CardContent>
         <CardFooter>
-          <Button 
-            onClick={handleSave} 
+          <Button
+            onClick={handleSave}
             disabled={isLoading}
             className="focus-ring transition-transform active:scale-95"
           >
@@ -119,10 +168,12 @@ export default function Settings() {
           <div className="space-y-2">
             <Label htmlFor="currentPassword">Current Password</Label>
             <div className="relative">
-              <Input 
-                id="currentPassword" 
-                type={showCurrentPassword ? "text" : "password"} 
-                placeholder="••••••••" 
+              <Input
+                id="currentPassword"
+                type={showCurrentPassword ? "text" : "password"}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="••••••••"
                 variant="glass"
                 className="pr-10 focus-ring transition-all focus:border-primary"
               />
@@ -141,10 +192,12 @@ export default function Settings() {
           <div className="space-y-2">
             <Label htmlFor="newPassword">New Password</Label>
             <div className="relative">
-              <Input 
-                id="newPassword" 
-                type={showNewPassword ? "text" : "password"} 
-                placeholder="••••••••" 
+              <Input
+                id="newPassword"
+                type={showNewPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••••"
                 variant="glass"
                 className="pr-10 focus-ring transition-all focus:border-primary"
               />
@@ -162,17 +215,26 @@ export default function Settings() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirm New Password</Label>
-            <Input 
-              id="confirmPassword" 
-              type="password" 
-              placeholder="••••••••" 
+            <Input
+              id="confirmPassword"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="••••••••"
               variant="glass"
               className="focus-ring transition-all focus:border-primary"
             />
           </div>
         </CardContent>
         <CardFooter>
-          <Button variant="outline" className="focus-ring transition-transform active:scale-95">Update Password</Button>
+          <Button
+            variant="outline"
+            onClick={handleChangePassword}
+            disabled={isPasswordLoading}
+            className="focus-ring transition-transform active:scale-95"
+          >
+            {isPasswordLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Update Password"}
+          </Button>
         </CardFooter>
       </Card>
 
