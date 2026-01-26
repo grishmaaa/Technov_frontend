@@ -120,7 +120,7 @@ export default function Subscription() {
     try {
       // 1. Create Order on Backend
       toast({ title: "Initializing Secure Payment..." });
-      const { data } = await api.post('/payments/create-checkout-session', { plan: planId });
+      const { data } = await api.post('/payments/create-order', { plan: planId });
 
       if (!data.orderId) {
         throw new Error("Failed to receive order ID");
