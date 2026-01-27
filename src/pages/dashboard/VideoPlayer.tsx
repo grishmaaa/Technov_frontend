@@ -312,20 +312,32 @@ export default function VideoPlayer() {
               ) : (
                 <>
                   {/* Placeholder for video */}
-                  {/* Unified Play Button Overlay */}
+                  {/* Unified Play Button Overlay or Rendering State */}
                   <div className="absolute inset-0 bg-gradient-to-br from-card to-background flex items-center justify-center">
-                    <button
-                      onClick={() => setIsPlaying(true)}
-                      className="group flex flex-col items-center justify-center focus:outline-none"
-                      aria-label="Play video"
-                    >
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/30 group-focus-visible:ring-2 group-focus-visible:ring-primary">
-                        <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
+                    {['VIDEO_GENERATION', 'POST_PROCESSING', 'QUEUED'].includes(videoData.status) ? (
+                      <div className="flex flex-col items-center justify-center animate-pulse">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 flex items-center justify-center mb-4">
+                          <RefreshCw className="h-6 w-6 sm:h-8 sm:w-8 text-primary animate-spin" />
+                        </div>
+                        <p className="text-primary text-sm font-medium">
+                          Generating Video...
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">This may take a few minutes</p>
                       </div>
-                      <p className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-foreground">
-                        Preview Project
-                      </p>
-                    </button>
+                    ) : (
+                      <button
+                        onClick={() => setIsPlaying(true)}
+                        className="group flex flex-col items-center justify-center focus:outline-none"
+                        aria-label="Play video"
+                      >
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/30 group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                          <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
+                        </div>
+                        <p className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-foreground">
+                          Preview Project
+                        </p>
+                      </button>
+                    )}
                   </div>
                 </>
               )}
