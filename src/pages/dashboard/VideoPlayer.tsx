@@ -312,33 +312,20 @@ export default function VideoPlayer() {
               ) : (
                 <>
                   {/* Placeholder for video */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-card to-background">
-                    <div className="text-center">
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4 transition-transform hover:scale-110">
-                        {isPlaying ? (
-                          <Pause className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-                        ) : (
-                          <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
-                        )}
+                  {/* Unified Play Button Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-card to-background flex items-center justify-center">
+                    <button
+                      onClick={() => setIsPlaying(true)}
+                      className="group flex flex-col items-center justify-center focus:outline-none"
+                      aria-label="Play video"
+                    >
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/30 group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                        <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
                       </div>
-                      <p className="text-muted-foreground text-sm">Video preview</p>
-                    </div>
-                  </div>
-
-                  {/* Play button overlay */}
-                  <button
-                    onClick={() => setIsPlaying(true)}
-                    className="absolute inset-0 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    aria-label="Play video"
-                  >
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:scale-110">
-                      <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
-                    </div>
-                  </button>
-
-                  {/* Progress bar placeholder (visual only when not playing) */}
-                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-secondary">
-                    <div className="h-full w-1/3 bg-primary transition-all duration-300" />
+                      <p className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-foreground">
+                        Preview Project
+                      </p>
+                    </button>
                   </div>
                 </>
               )}
