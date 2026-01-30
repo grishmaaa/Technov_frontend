@@ -13,6 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, AlertCircle, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -33,7 +35,7 @@ export default function CreateFilm() {
   const [story, setStory] = useState("");
   const [artisticAtmosphere, setArtisticAtmosphere] = useState("photorealistic");
   const [quality, setQuality] = useState<"basic" | "standard" | "ultra-cinema">("basic");
-  const [length, setLength] = useState<"standard" | "extended">("standard");
+  const [length, setLength] = useState<"8s" | "30s" | "60s">("8s");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1" | "4:3">("16:9");
   const [productionStyle, setProductionStyle] = useState<"social-vlog" | "standard-clean" | "cinematic-epic" | "performance-pro">("standard-clean");
   const [contentFocus, setContentFocus] = useState<"pure-visuals" | "balanced-narrative" | "performance-driven">("pure-visuals");
@@ -42,9 +44,11 @@ export default function CreateFilm() {
   const [textMode, setTextMode] = useState<"NO_TEXT" | "TEXT_ONLY" | "TEXT_PLUS_VO">("TEXT_ONLY");
 
   // Dynamic Plan check
-  const [userPlan, setUserPlan] = useState<"basic" | "pro" | "elite">("basic");
+  const [userPlan, setUserPlan] = useState<"base" | "pro" | "elite" | null>(null);
+  const [isPlanLoading, setIsPlanLoading] = useState(true);
   const isProUser = userPlan === 'pro' || userPlan === 'elite';
   const isEliteUser = userPlan === 'elite';
+  const isBaseUser = userPlan === 'base';
   const [credits, setCredits] = useState(0);
   const [scenes, setScenes] = useState<Scene[]>([]);
 
@@ -52,11 +56,20 @@ export default function CreateFilm() {
   useEffect(() => {
     const checkUserPlan = async () => {
       try {
+        setIsPlanLoading(true);
         const response = await api.get('/auth/me');
-        setUserPlan(response.data.plan || "basic");
+        const plan = response.data.plan || "base";
+        setUserPlan(plan);
         setCredits(response.data.credits || 0);
+        // Set default length based on plan
+        if (plan === 'base') {
+          setLength("8s");
+        }
       } catch (error) {
         console.error("Failed to check user plan:", error);
+        setUserPlan("base");
+      } finally {
+        setIsPlanLoading(false);
       }
     };
 
@@ -500,38 +513,72 @@ export default function CreateFilm() {
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-bold text-primary">
-                    ~{(length === 'extended' ? 65 : 12)} Credits
+                    ~{length === '60s' ? 60 : length === '30s' ? 30 : 8} Credits
                   </div>
                   <span className="text-xs text-muted-foreground">Your Balance: {credits}</span>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="length">Length</Label>
-                <Select
-                  value={length}
-                  onValueChange={(v) => {
-                    if (!isProUser && v === "extended") return;
-                    setLength(v as "standard" | "extended");
-                  }}
-                >
-                  <SelectTrigger id="length" className="focus-ring">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="standard">Standard (10-12s)</SelectItem>
-                    <SelectItem value="extended" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">
-                        Extended Cinematic (65s)
-                        {!isProUser && (
-                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
-                            <Lock className="h-2.5 w-2.5 mr-0.5" />
-                            PRO
-                          </Badge>
-                        )}
-                      </span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                {isPlanLoading ? (
+                  <Skeleton className="h-10 w-full" />
+                ) : isBaseUser ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        <Select value="8s" disabled>
+                          <SelectTrigger id="length" className="focus-ring opacity-60 cursor-not-allowed">
+                            <SelectValue placeholder="8s (Base Plan Limit)" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="8s">8s (Base Plan Limit)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Upgrade to Pro or Elite for longer videos.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <Select
+                    value={length}
+                    onValueChange={(v) => {
+                      if (!isEliteUser && v === "60s") return;
+                      setLength(v as "8s" | "30s" | "60s");
+                    }}
+                  >
+                    <SelectTrigger id="length" className="focus-ring">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="8s">8s</SelectItem>
+                      <SelectItem value="30s">30s</SelectItem>
+                      <SelectItem value="60s" disabled={!isEliteUser}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="flex items-center gap-2">
+                              60s
+                              {!isEliteUser && (
+                                <>
+                                  <Lock className="h-3 w-3 text-muted-foreground" />
+                                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
+                                    ELITE
+                                  </Badge>
+                                </>
+                              )}
+                            </span>
+                          </TooltipTrigger>
+                          {!isEliteUser && (
+                            <TooltipContent>
+                              <p>Upgrade to Elite for 60-second videos.</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="aspectRatio">Aspect Ratio</Label>
