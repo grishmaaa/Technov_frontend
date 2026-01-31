@@ -51,15 +51,19 @@ const ListItem = ({ className, title, children, icon: Icon }: ListItemProps) => 
     <li>
       <div
         className={cn(
-          "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+          "group block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none",
+          "transition-all duration-200 ease-out",
+          "hover:bg-accent hover:text-accent-foreground hover:scale-[1.02] hover:shadow-md",
+          "focus:bg-accent focus:text-accent-foreground",
+          "cursor-pointer",
           className
         )}
       >
         <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-primary" />
+          <Icon className="h-4 w-4 text-primary transition-transform duration-200 group-hover:scale-110" />
           <div className="text-sm font-medium leading-none">{title}</div>
         </div>
-        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground mt-2">
+        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground mt-2 transition-colors duration-200 group-hover:text-muted-foreground/80">
           {children}
         </p>
       </div>
