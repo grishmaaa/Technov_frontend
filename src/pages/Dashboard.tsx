@@ -40,7 +40,7 @@ export default function Dashboard() {
       <Sidebar />
       <div className="lg:pl-64 transition-all duration-300">
         <TopBar />
-        <main className="p-4 sm:p-6">
+        <main className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
           <Outlet />
         </main>
       </div>
