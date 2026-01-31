@@ -3,27 +3,19 @@ import { Link } from "react-router-dom";
 
 const links = {
   Product: [
-    { name: "Features", href: "#" },
+    { name: "Features", href: "#features" },
     { name: "Pricing", href: "#pricing" },
-    { name: "API", href: "#" },
-    { name: "Changelog", href: "#" },
+    { name: "Create a Film", href: "/signup" },
   ],
   Resources: [
-    { name: "Documentation", href: "#" },
-    { name: "Tutorials", href: "#" },
-    { name: "Examples", href: "#" },
-    { name: "Blog", href: "#" },
-  ],
-  Company: [
-    { name: "About", href: "#" },
-    { name: "Contact", href: "#" },
-    { name: "Careers", href: "#" },
-    { name: "Press", href: "#" },
+    { name: "Changelog", href: "/changelog" },
+    { name: "API Status", href: "#" },
+    { name: "Contact Us", href: "mailto:support@technov.ai" },
   ],
   Legal: [
-    { name: "Privacy", href: "#" },
-    { name: "Terms", href: "#" },
-    { name: "Cookies", href: "#" },
+    { name: "Terms of Service", href: "/terms" },
+    { name: "Privacy Policy", href: "/privacy" },
+    { name: "Refund Policy", href: "/refund-policy" },
   ],
 };
 
