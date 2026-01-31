@@ -56,8 +56,8 @@ const plans = [
 
 export function Pricing() {
   return (
-    <section id="pricing" className="py-24 relative">
-      <div className="container px-4">
+    <section id="pricing" className="py-20 md:py-24 relative">
+      <div className="container px-4 md:px-6 mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
             Simple, Transparent Pricing
