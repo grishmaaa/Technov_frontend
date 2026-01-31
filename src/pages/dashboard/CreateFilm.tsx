@@ -741,22 +741,19 @@ export default function CreateFilm() {
             </div>
 
             {/* Bottom action area with cost summary */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20">
-                  <div className="text-center">
-                    <div className="text-2xl font-display font-bold text-primary">
-                      ~{length === '60s' ? 60 : length === '30s' ? 30 : 8}
-                    </div>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Credits</span>
-                  </div>
-                  <div className="w-px h-8 bg-border" />
-                  <div className="text-center">
-                    <div className="text-lg font-semibold text-foreground">
-                      {credits}
-                    </div>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Balance</span>
-                  </div>
+            <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-border">
+              <div className="flex items-center justify-center w-full sm:w-auto gap-6 px-5 py-3 rounded-2xl bg-card/50 border border-border/50">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <span className="text-sm text-muted-foreground">Cost:</span>
+                  <span className="text-lg font-display font-bold text-primary">
+                    ~{length === '60s' ? 60 : length === '30s' ? 30 : 8}
+                  </span>
+                </div>
+                <div className="w-px h-5 bg-border" />
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Balance:</span>
+                  <span className="text-lg font-semibold text-foreground">{credits}</span>
                 </div>
               </div>
 
@@ -765,7 +762,7 @@ export default function CreateFilm() {
                 size="lg"
                 onClick={handleGenerateScenes}
                 disabled={wordCount < minWords || isGeneratingScenes}
-                className="w-full sm:w-auto transition-transform active:scale-95"
+                className="w-full sm:w-auto transition-transform active:scale-95 shrink-0"
               >
                 {isGeneratingScenes ? (
                   <>
