@@ -27,10 +27,10 @@ const badgeVariants = {
 
 export default function Changelog() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      <main className="container max-w-4xl py-16 px-4">
-        <div className="mb-8">
+      <main className="flex-1 container max-w-4xl pt-24 pb-16 px-4 md:px-6 mx-auto">
+        <div className="mb-8 animate-fade-in">
           <h1 className="text-3xl font-bold">Changelog</h1>
           <p className="text-muted-foreground mt-2">
             Stay up to date with the latest updates, improvements, and fixes to TechnovAI.
@@ -39,7 +39,7 @@ export default function Changelog() {
 
         <div className="space-y-6">
           {changelogEntries.map((entry, index) => (
-            <Card key={index}>
+            <Card key={index} className="animate-fade-in" style={{ animationDelay: `${index * 0.1}s` }}>
               <CardHeader>
                 <div className="flex items-center gap-3">
                   <CardTitle className="text-xl">{entry.title}</CardTitle>

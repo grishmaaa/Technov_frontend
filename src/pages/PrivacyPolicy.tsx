@@ -4,10 +4,10 @@ import { Footer } from "@/components/landing/Footer";
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      <main className="container max-w-4xl py-16 px-4">
-        <Card>
+      <main className="flex-1 container max-w-4xl pt-24 pb-16 px-4 md:px-6 mx-auto">
+        <Card className="animate-fade-in">
           <CardHeader>
             <CardTitle className="text-3xl">Privacy Policy</CardTitle>
             <p className="text-sm text-muted-foreground">Last Updated: January 25, 2026</p>

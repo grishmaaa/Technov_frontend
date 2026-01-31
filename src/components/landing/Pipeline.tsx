@@ -30,10 +30,10 @@ const steps = [
 
 export function Pipeline() {
   return (
-    <section className="py-24 relative">
+    <section id="features" className="py-20 md:py-24 relative">
       <div className="absolute inset-0 bg-gradient-to-b from-card via-background to-background" />
       
-      <div className="container relative z-10 px-4">
+      <div className="container relative z-10 px-4 md:px-6 mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
             From Story to Screen

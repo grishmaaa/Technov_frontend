@@ -14,8 +14,8 @@ export function Hero() {
       </div>
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
 
-      <div className="container relative z-10 px-4 py-16 md:py-20">
-        <div className="max-w-4xl mx-auto text-center">
+      <div className="container relative z-10 px-4 md:px-6 py-20 md:py-24 mx-auto">
+        <div className="max-w-3xl mx-auto text-center">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/80 backdrop-blur-sm border border-border mb-6 md:mb-8 animate-fade-in">
             <span className="text-xs font-medium text-muted-foreground">AI-Powered Film Production</span>
