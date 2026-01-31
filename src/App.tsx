@@ -24,6 +24,10 @@ import Settings from "./pages/dashboard/Settings";
 import AdminUsers from "./pages/admin/Users";
 import NotFound from "./pages/NotFound";
 import PublicView from "./pages/PublicView";
+import TermsOfService from "./pages/TermsOfService";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import RefundPolicy from "./pages/RefundPolicy";
+import Changelog from "./pages/Changelog";
 
 const queryClient = new QueryClient();
 
@@ -43,6 +47,12 @@ const App = () => (
             <Route path="/reset-password/:token" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmailPending />} />
             <Route path="/verify-email/:token" element={<VerifyEmailToken />} />
+
+            {/* Legal pages */}
+            <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/refund-policy" element={<RefundPolicy />} />
+            <Route path="/changelog" element={<Changelog />} />
 
             {/* Public video share - THE VIRAL LINK */}
             <Route path="/v/:id" element={<PublicView />} />
