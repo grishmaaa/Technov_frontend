@@ -407,7 +407,7 @@ export default function CreateFilm() {
               </ToggleGroup>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="artisticAtmosphere">Artistic Atmosphere</Label>
                 <Select
@@ -506,7 +506,7 @@ export default function CreateFilm() {
               </div>
 
               {/* Credit Cost Display */}
-              <div className="md:col-span-2 bg-secondary/20 p-3 rounded-lg flex items-center justify-between border border-border/50">
+              <div className="md:col-span-2 bg-secondary/30 p-4 rounded-lg flex items-center justify-between border border-border/50 transition-colors hover:bg-secondary/40">
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">Estimated Cost</span>
                   <span className="text-xs text-muted-foreground">1 second = 1 credit</span>
