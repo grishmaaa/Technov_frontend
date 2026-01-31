@@ -276,23 +276,23 @@ export default function CreateFilm() {
       </div>
 
       {/* Step indicator */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 overflow-x-auto pb-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         {steps.map((step, index) => {
           const stepIndex = steps.findIndex((s) => s.key === currentStep);
           const isCompleted = index < stepIndex;
           const isCurrent = step.key === currentStep;
 
           return (
-            <div key={step.key} className="flex items-center flex-1 sm:flex-none">
+            <div key={step.key} className="flex items-center shrink-0">
               <div
-                className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg transition-all duration-300 flex-1 sm:flex-none ${isCurrent
-                  ? "bg-primary text-primary-foreground"
+                className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg transition-all duration-300 ${isCurrent
+                  ? "bg-primary text-primary-foreground shadow-md"
                   : isCompleted
                     ? "bg-success/20 text-success"
                     : "bg-secondary text-muted-foreground"
                   }`}
               >
-                <span className={`w-5 h-5 rounded-full border flex items-center justify-center text-xs shrink-0 ${isCurrent ? "border-primary-foreground" : isCompleted ? "border-success" : "border-muted-foreground"
+                <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-medium shrink-0 ${isCurrent ? "border-primary-foreground bg-primary-foreground/20" : isCompleted ? "border-success bg-success/20" : "border-muted-foreground/50"
                   }`}>
                   {isCompleted ? (
                     <Check className="h-3 w-3" />
@@ -300,9 +300,11 @@ export default function CreateFilm() {
                     index + 1
                   )}
                 </span>
-                <span className="text-sm font-medium whitespace-nowrap">{step.label}</span>
+                <span className="text-sm font-medium">{step.label}</span>
               </div>
-              {index < 2 && <div className="hidden sm:block w-4 sm:w-8 h-px bg-border mx-2" />}
+              {index < steps.length - 1 && (
+                <div className="w-8 md:w-12 h-px bg-border mx-2 shrink-0" />
+              )}
             </div>
           );
         })}
@@ -505,19 +507,32 @@ export default function CreateFilm() {
                 )}
               </div>
 
-              {/* Credit Cost Display */}
-              <div className="md:col-span-2 bg-secondary/30 p-4 rounded-lg flex items-center justify-between border border-border/50 transition-colors hover:bg-secondary/40">
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">Estimated Cost</span>
-                  <span className="text-xs text-muted-foreground">1 second = 1 credit</span>
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-bold text-primary">
-                    ~{length === '60s' ? 60 : length === '30s' ? 30 : 8} Credits
+            </div>
+
+            {/* Credit Cost Display - Moved outside grid for better prominence */}
+            <Card variant="glass" className="border-primary/20 bg-gradient-to-r from-primary/5 via-transparent to-accent/5">
+              <CardContent className="py-4 px-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Sparkles className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium">Estimated Cost</span>
+                      <p className="text-xs text-muted-foreground">1 second = 1 credit</p>
+                    </div>
                   </div>
-                  <span className="text-xs text-muted-foreground">Your Balance: {credits}</span>
+                  <div className="text-right">
+                    <div className="text-2xl font-display font-bold text-primary">
+                      ~{length === '60s' ? 60 : length === '30s' ? 30 : 8}
+                    </div>
+                    <span className="text-xs text-muted-foreground">Balance: {credits} credits</span>
+                  </div>
                 </div>
-              </div>
+              </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="length">Length</Label>
                 {isPlanLoading ? (
