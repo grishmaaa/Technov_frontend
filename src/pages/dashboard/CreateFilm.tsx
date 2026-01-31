@@ -509,28 +509,6 @@ export default function CreateFilm() {
 
             </div>
 
-            {/* Credit Cost Display - Moved outside grid for better prominence */}
-            <Card variant="glass" className="border-primary/20 bg-gradient-to-r from-primary/5 via-transparent to-accent/5">
-              <CardContent className="py-4 px-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Sparkles className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <span className="text-sm font-medium">Estimated Cost</span>
-                      <p className="text-xs text-muted-foreground">1 second = 1 credit</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-display font-bold text-primary">
-                      ~{length === '60s' ? 60 : length === '30s' ? 30 : 8}
-                    </div>
-                    <span className="text-xs text-muted-foreground">Balance: {credits} credits</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
@@ -762,7 +740,26 @@ export default function CreateFilm() {
               </div>
             </div>
 
-            <div className="flex justify-end">
+            {/* Bottom action area with cost summary */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20">
+                  <div className="text-center">
+                    <div className="text-2xl font-display font-bold text-primary">
+                      ~{length === '60s' ? 60 : length === '30s' ? 30 : 8}
+                    </div>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Credits</span>
+                  </div>
+                  <div className="w-px h-8 bg-border" />
+                  <div className="text-center">
+                    <div className="text-lg font-semibold text-foreground">
+                      {credits}
+                    </div>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Balance</span>
+                  </div>
+                </div>
+              </div>
+
               <Button
                 variant="hero"
                 size="lg"
