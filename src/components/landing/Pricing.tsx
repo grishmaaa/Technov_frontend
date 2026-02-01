@@ -38,7 +38,7 @@ const plans = [
   },
   {
     name: "Elite",
-    price: "$595",
+    price: "$505",
     period: "/month",
     description: "Ultimate power for studios",
     features: [

@@ -68,7 +68,7 @@ export default function Subscription() {
     {
       id: "elite",
       name: "Elite",
-      price: "$595",
+      price: "$505",
       period: "/month",
       description: "Ultimate power for studios",
       features: [
@@ -212,7 +212,7 @@ export default function Subscription() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
-                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "$176" : (currentPlan === "pro" ? "$495" : "$595")}</div>
+                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "$176" : (currentPlan === "pro" ? "$495" : "$505")}</div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
