@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 const plans = [
   {
     name: "Basic",
-    price: "$299.99",
+    price: "$176",
     period: "/month",
     description: "Perfect for creators getting started",
     features: [
@@ -21,7 +21,7 @@ const plans = [
   },
   {
     name: "Pro",
-    price: "$769.99",
+    price: "$495",
     period: "/month",
     description: "For serious creators and professionals",
     features: [
@@ -38,7 +38,7 @@ const plans = [
   },
   {
     name: "Elite",
-    price: "$1499.99",
+    price: "$595",
     period: "/month",
     description: "Ultimate power for studios",
     features: [
