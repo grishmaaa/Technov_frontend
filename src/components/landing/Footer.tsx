@@ -3,36 +3,28 @@ import { Link } from "react-router-dom";
 
 const links = {
   Product: [
-    { name: "Features", href: "#" },
+    { name: "Features", href: "#features" },
     { name: "Pricing", href: "#pricing" },
-    { name: "API", href: "#" },
-    { name: "Changelog", href: "#" },
+    { name: "Create a Film", href: "/signup" },
   ],
   Resources: [
-    { name: "Documentation", href: "#" },
-    { name: "Tutorials", href: "#" },
-    { name: "Examples", href: "#" },
-    { name: "Blog", href: "#" },
-  ],
-  Company: [
-    { name: "About", href: "#" },
-    { name: "Contact", href: "#" },
-    { name: "Careers", href: "#" },
-    { name: "Press", href: "#" },
+    { name: "Changelog", href: "/changelog" },
+    { name: "API Status", href: "#" },
+    { name: "Contact Us", href: "mailto:support@technov.ai" },
   ],
   Legal: [
-    { name: "Privacy", href: "#" },
-    { name: "Terms", href: "#" },
-    { name: "Cookies", href: "#" },
+    { name: "Terms of Service", href: "/terms" },
+    { name: "Privacy Policy", href: "/privacy" },
+    { name: "Refund Policy", href: "/refund-policy" },
   ],
 };
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-card/50">
-      <div className="container px-4 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8">
-          <div className="col-span-2">
+    <footer className="border-t border-border bg-card/50 mt-auto">
+      <div className="container px-4 md:px-6 py-12 md:py-16 mx-auto">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-12">
+          <div className="col-span-2 md:col-span-2">
             <Logo size="lg" />
             <p className="mt-4 text-sm text-muted-foreground max-w-xs">
               Transform your stories into cinematic experiences with the power of AI.
