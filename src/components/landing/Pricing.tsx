@@ -39,7 +39,7 @@ const plans = [
     period: "/month",
     description: "Ultimate power for studios",
     features: [
-      "1800 credits",
+      "1800 total seconds/credits",
       "Customizable up to 60 sec/video",
       "1080p quality",
     ],
