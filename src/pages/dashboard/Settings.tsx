@@ -87,6 +87,41 @@ export default function Settings() {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    if (!confirm("Are you sure you want to delete your account? This action is IRREVERSIBLE and will delete all your projects and data.")) {
+      return;
+    }
+
+    // Double confirmation for safety
+    if (!confirm("Please confirm again: Do you really want to DELETE your account permanently?")) {
+      return;
+    }
+
+    try {
+      await api.delete('/auth/me');
+
+      // clear tokens
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+
+      toast({
+        title: "Account deleted",
+        description: "Your account has been permanently deleted.",
+      });
+
+      // Force reload to clear state and go to login
+      window.location.href = '/login';
+    } catch (error: any) {
+      console.error("Delete account failed", error);
+      toast({
+        variant: "destructive",
+        title: "Delete failed",
+        description: error.response?.data?.error || "Could not delete account. Please try again."
+      });
+    }
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       <div>
@@ -311,7 +346,11 @@ export default function Settings() {
                 Permanently delete your account and all data
               </div>
             </div>
-            <Button variant="destructive" className="w-full sm:w-auto focus-ring transition-transform active:scale-95">
+            <Button
+              variant="destructive"
+              className="w-full sm:w-auto focus-ring transition-transform active:scale-95"
+              onClick={handleDeleteAccount}
+            >
               Delete Account
             </Button>
           </div>
