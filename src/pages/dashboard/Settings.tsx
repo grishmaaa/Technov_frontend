@@ -8,6 +8,17 @@ import { Separator } from "@/components/ui/separator";
 import { User, Lock, Bell, Trash2, Loader2, Eye, EyeOff, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function Settings() {
   const [isLoading, setIsLoading] = useState(false);
@@ -88,15 +99,7 @@ export default function Settings() {
   };
 
   const handleDeleteAccount = async () => {
-    if (!confirm("Are you sure you want to delete your account? This action is IRREVERSIBLE and will delete all your projects and data.")) {
-      return;
-    }
-
-    // Double confirmation for safety
-    if (!confirm("Please confirm again: Do you really want to DELETE your account permanently?")) {
-      return;
-    }
-
+    // Confirmation handled by UI Dialog
     try {
       await api.delete('/auth/me');
 
@@ -346,13 +349,36 @@ export default function Settings() {
                 Permanently delete your account and all data
               </div>
             </div>
-            <Button
-              variant="destructive"
-              className="w-full sm:w-auto focus-ring transition-transform active:scale-95"
-              onClick={handleDeleteAccount}
-            >
-              Delete Account
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="w-full sm:w-auto focus-ring transition-transform active:scale-95">
+                  Delete Account
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="border-destructive/50 bg-background/80 backdrop-blur-xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-destructive flex items-center gap-2">
+                    <Trash2 className="h-5 w-5" />
+                    Delete Account Permanently?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="space-y-2">
+                    <p>This action cannot be undone. This will permanently delete your account and remove your data from our servers.</p>
+                    <div className="bg-destructive/10 p-3 rounded-md border border-destructive/20 text-xs text-destructive-foreground">
+                      <strong>Warning:</strong> All projects, videos, and subscription credits will be lost immediately.
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteAccount}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Yes, Delete Everything
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </CardContent>
       </Card>
