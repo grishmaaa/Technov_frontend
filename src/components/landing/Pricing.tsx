@@ -43,7 +43,7 @@ const plans = [
       "Customizable up to 60 sec/video",
       "1080p quality",
     ],
-    cta: "Contact Sales",
+    cta: "Go Elite",
     popular: false,
     demoVideo: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
   },
