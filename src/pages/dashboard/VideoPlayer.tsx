@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,52 @@ interface VideoData {
   scenes: { id: string; number: number; duration: string; description: string }[];
   creditUsage: { fast: number; quality: number };
 }
+
+import Hls from 'hls.js';
+
+const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (src.includes('.m3u8')) {
+      if (Hls.isSupported()) {
+        const hls = new Hls();
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (autoPlay) video.play().catch(() => { });
+        });
+        return () => hls.destroy();
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Native HLS support (Safari)
+        video.src = src;
+        if (autoPlay) {
+          video.addEventListener('loadedmetadata', () => {
+            video.play().catch(() => { });
+          });
+        }
+      }
+    } else {
+      // Standard MP4
+      video.src = src;
+      if (autoPlay) video.play().catch(() => { });
+    }
+  }, [src, autoPlay]);
+
+  return (
+    <video
+      ref={videoRef}
+      poster={poster}
+      className={className}
+      controls
+      playsInline
+      {...props}
+    />
+  );
+};
 
 export default function VideoPlayer() {
   const { id } = useParams();
@@ -293,27 +339,24 @@ export default function VideoPlayer() {
         {/* Video player */}
         <div className="lg:col-span-2 space-y-4">
           <Card variant="glass" className="overflow-hidden">
-            <div className="relative aspect-video bg-muted">
+            <div className="relative aspect-video bg-muted group">
               {/* Video Player */}
               {isPlaying && id ? (
-                <video
-                  key={id}
+                <HlsPlayer
+                  src={
+                    // Prefer HLS if available (detected by .m3u8 extension which would be in finalVideoUrl metadata or if url ends with m3u8)
+                    videoData.finalVideoUrl?.endsWith('.m3u8')
+                      ? videoData.finalVideoUrl
+                      : `/api/projects/${id}/stream?token=${localStorage.getItem('accessToken')}`
+                  }
+                  poster="/placeholder.png"
                   autoPlay
-                  controls
                   className="absolute inset-0 w-full h-full object-cover"
-                  playsInline
-                  preload="auto"
-                  onEnded={() => setIsPlaying(false)}
-                >
-                  {/* Pass token in URL since browsers can't send headers with video tags */}
-                  <source src={`/api/projects/${id}/stream?token=${localStorage.getItem('accessToken')}`} type="video/mp4" />
-                  Your browser does not support the video tag.
-                </video>
+                />
               ) : (
                 <>
                   {/* Placeholder for video */}
-                  {/* Unified Play Button Overlay or Rendering State */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-card to-background flex items-center justify-center">
+                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                     {['VIDEO_GENERATION', 'POST_PROCESSING', 'QUEUED'].includes(videoData.status) ? (
                       <div className="flex flex-col items-center justify-center animate-pulse">
                         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 flex items-center justify-center mb-4">
@@ -327,13 +370,13 @@ export default function VideoPlayer() {
                     ) : (
                       <button
                         onClick={() => setIsPlaying(true)}
-                        className="group flex flex-col items-center justify-center focus:outline-none"
+                        className="group/btn flex flex-col items-center justify-center focus:outline-none"
                         aria-label="Play video"
                       >
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/30 group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center mb-4 transition-all duration-300 group-hover/btn:scale-110 group-hover/btn:bg-primary/30 group-focus-visible/btn:ring-2 group-focus-visible/btn:ring-primary">
                           <Play className="h-6 w-6 sm:h-8 sm:w-8 text-primary ml-1" />
                         </div>
-                        <p className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-foreground">
+                        <p className="text-white text-sm font-medium transition-colors group-hover/btn:text-primary">
                           Preview Project
                         </p>
                       </button>
