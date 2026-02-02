@@ -44,6 +44,8 @@ export interface Project {
   title: string;
   status: ProjectStatus;
   finalVideoUrl?: string;
+  previewUrl?: string;
+  renderProgress?: number;
   styleSeed?: string;
   imagePrompt?: string;
   quality: 'basic' | 'cinematic';
@@ -73,7 +75,7 @@ export interface GenerationStatus {
 export function getBestVariant(variants: ShotVariant[]): ShotVariant | null {
   const completed = variants.filter(v => v.status === 'completed' && v.totalScore !== undefined);
   if (completed.length === 0) return null;
-  return completed.reduce((best, current) => 
+  return completed.reduce((best, current) =>
     (current.totalScore || 0) > (best.totalScore || 0) ? current : best
   );
 }
@@ -82,13 +84,13 @@ export function getBestVariant(variants: ShotVariant[]): ShotVariant | null {
 export function computeProjectProgress(project: Project): number {
   if (project.status === 'completed') return 100;
   if (project.status === 'queued') return 0;
-  
+
   const totalShots = project.scenes.reduce((acc, scene) => acc + scene.shots.length, 0);
   if (totalShots === 0) return 0;
-  
-  const completedShots = project.scenes.reduce((acc, scene) => 
+
+  const completedShots = project.scenes.reduce((acc, scene) =>
     acc + scene.shots.filter(shot => shot.status === 'completed').length, 0
   );
-  
+
   return Math.round((completedShots / totalShots) * 100);
 }

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,8 @@ import { useProjectDetails } from "@/hooks/useProjectDetails";
 import { SceneTimeline } from "@/components/pipeline/SceneTimeline";
 import { PipelineProgress } from "@/components/pipeline/PipelineProgress";
 import { api } from "@/lib/api";
+import { useSocket } from "@/contexts/SocketContext";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
   Download,
@@ -24,6 +27,64 @@ export default function ProjectDetail() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { project, isLoading, error, generationStatus, refetch } = useProjectDetails(id);
+  const { socket } = useSocket();
+  const queryClient = useQueryClient();
+
+  // Real-time updates
+  useEffect(() => {
+    if (!socket || !id) return;
+
+    const handleProgress = (data: any) => {
+      if (data.projectId !== id) return;
+      queryClient.setQueryData(['project', id], (old: any) => ({
+        ...old,
+        renderProgress: data.percent,
+        status: data.status
+      }));
+    };
+
+    const handlePreview = (data: any) => {
+      if (data.projectId !== id) return;
+      queryClient.setQueryData(['project', id], (old: any) => ({
+        ...old,
+        previewUrl: data.previewUrl,
+        status: 'PREVIEW_READY' // Or keep 'rendering' if final is still going
+      }));
+      toast({ title: "Preview Ready", description: "You can now watch the preview while the final render completes." });
+    };
+
+    const handleFinal = (data: any) => {
+      if (data.projectId !== id) return;
+      queryClient.setQueryData(['project', id], (old: any) => ({
+        ...old,
+        finalVideoUrl: data.finalUrl,
+        status: 'completed',
+        renderProgress: 100
+      }));
+      toast({ title: "Render Complete", description: "Your final video is ready!" });
+    };
+
+    const handleError = (data: any) => {
+      if (data.projectId !== id) return;
+      queryClient.setQueryData(['project', id], (old: any) => ({
+        ...old,
+        status: 'failed',
+        errorLog: data.error
+      }));
+    };
+
+    socket.on('render-progress', handleProgress);
+    socket.on('preview-ready', handlePreview);
+    socket.on('final-ready', handleFinal);
+    socket.on('render-error', handleError);
+
+    return () => {
+      socket.off('render-progress', handleProgress);
+      socket.off('preview-ready', handlePreview);
+      socket.off('final-ready', handleFinal);
+      socket.off('render-error', handleError);
+    };
+  }, [socket, id, queryClient, toast]);
 
   const handleDownload = async () => {
     if (!id) return;
@@ -203,12 +264,12 @@ export default function ProjectDetail() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Main content - Timeline */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Final video player (if completed) */}
-          {project.status === 'completed' && project.finalVideoUrl && (
+          {/* Video Player (Preview or Final) */}
+          {(project.finalVideoUrl || project.previewUrl) && (
             <Card variant="glass" className="overflow-hidden">
               <div className="relative aspect-video bg-black">
                 <video
-                  key={project.id}
+                  key={project.finalVideoUrl || project.previewUrl}
                   controls
                   autoPlay
                   className="w-full h-full object-contain"
@@ -216,24 +277,34 @@ export default function ProjectDetail() {
                   preload="auto"
                 >
                   {/* Pass token in URL since browsers can't send headers with video tags */}
-                  <source src={`/api/projects/${project.id}/stream?token=${localStorage.getItem('accessToken')}`} type="video/mp4" />
+                  <source src={project.finalVideoUrl || project.previewUrl} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
+                {/* Preview Badge */}
+                {!project.finalVideoUrl && project.previewUrl && (
+                  <div className="absolute top-4 right-4 bg-yellow-500/90 text-black px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg backdrop-blur-sm z-10">
+                    Preview Mode (720p)
+                  </div>
+                )}
               </div>
               <CardContent className="py-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold">Final Video</h3>
+                    <h3 className="font-semibold flex items-center gap-2">
+                      {project.finalVideoUrl ? "Final Video" : "Preview Video"}
+                      {!project.finalVideoUrl && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                    </h3>
                     <p className="text-sm text-muted-foreground">
                       {project.scenes.length} scenes assembled
+                      {!project.finalVideoUrl && " • Final render processing..."}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={handleShare}>
+                    <Button variant="outline" size="sm" onClick={handleShare} disabled={!project.finalVideoUrl}>
                       <Share2 className="h-4 w-4 mr-2" />
                       Share
                     </Button>
-                    <Button variant="hero" size="sm" onClick={handleDownload}>
+                    <Button variant="hero" size="sm" onClick={handleDownload} disabled={!project.finalVideoUrl}>
                       <Download className="h-4 w-4 mr-2" />
                       Download
                     </Button>

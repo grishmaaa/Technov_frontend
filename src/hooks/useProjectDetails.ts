@@ -186,6 +186,8 @@ const mapProjectData = (rawProject: any, rawScenes: any[], statusPayload?: any):
     length: inferLengthFromScenes(scenes),
     aspectRatio,
     finalVideoUrl: rawProject.finalVideoUrl,
+    previewUrl: rawProject.previewUrl,
+    renderProgress: rawProject.renderProgress || statusPayload?.percent || statusPayload?.progress,
     styleSeed: rawProject.styleSeed,
     imagePrompt: rawProject.imagePrompt,
     totalTokenCost: rawProject.totalTokenCost,
