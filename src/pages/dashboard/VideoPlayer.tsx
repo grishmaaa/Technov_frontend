@@ -41,7 +41,8 @@ const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
     const video = videoRef.current;
     if (!video) return;
 
-    if (src.includes('.m3u8')) {
+    // Check for HLS stream (either explicit extension or MIME type inference)
+    if (src.includes('.m3u8') || src.includes('/stream')) {
       if (Hls.isSupported()) {
         const hls = new Hls();
         hls.loadSource(src);

@@ -15,7 +15,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, AlertCircle, Lock } from "lucide-react";
+import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, AlertCircle, Lock, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
@@ -80,6 +80,8 @@ export default function CreateFilm() {
   const [renderProgress, setRenderProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [heroAsset, setHeroAsset] = useState<{ url: string, id: string } | null>(null);
+  const [heroRefinement, setHeroRefinement] = useState("");
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -95,10 +97,16 @@ export default function CreateFilm() {
         const response = await api.get(`/projects/${projectId}`);
         const state = response.data?.state;
 
+        // Find hero asset if available
+        if (response.data.assets && response.data.assets.length > 0) {
+          const hero = response.data.assets.find((a: any) => a.type === 'HERO_IMAGE');
+          if (hero) setHeroAsset(hero);
+        }
+
         // Navigate to correct step based on backend state
-        if (state === 'ASSETS_READY' || state === 'VIDEO_GENERATION' || state === 'POST_PROCESSING') {
+        if (state === 'VIDEO_GENERATION' || state === 'POST_PROCESSING') {
           setCurrentStep('rendering');
-        } else if (state === 'VISUAL_IDENTITY_DECISION') {
+        } else if (state === 'VISUAL_IDENTITY_DECISION' || state === 'ASSETS_READY') {
           setCurrentStep('assets');
         } else if (state === 'SCENES_GENERATED' || state === 'USER_REVIEW') {
           setCurrentStep('scenes');
@@ -791,62 +799,127 @@ export default function CreateFilm() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button
-              onClick={async () => {
-                if (!projectId) return;
-                setIsGeneratingAssets(true);
-                try {
-                  const response = await api.post(`/projects/${projectId}/hero-assets/generate`);
+            {heroAsset ? (
+              <div className="space-y-4">
+                <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-black/50">
+                  <img
+                    src={heroAsset.url}
+                    alt="Hero Character"
+                    className="object-contain w-full h-full"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="hero-refinement">Refinement Instructions (Optional)</Label>
+                  <Textarea
+                    id="hero-refinement"
+                    placeholder="e.g. Make the character look older, change hair color to red..."
+                    value={heroRefinement}
+                    onChange={(e) => setHeroRefinement(e.target.value)}
+                    className="h-20 resize-none"
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={async () => {
+                      if (!projectId) return;
+                      setIsGeneratingAssets(true);
+                      try {
+                        const response = await api.post(`/projects/${projectId}/hero-assets/generate`, {
+                          regenerate: true,
+                          userInstructions: heroRefinement
+                        });
+                        setHeroAsset(response.data.asset);
+                        setHeroRefinement(""); // Clear after success
+                        toast({ title: "New hero asset generated" });
+                      } catch (e: any) {
+                        toast({ variant: "destructive", title: "Regeneration failed", description: e.message || "Failed to regenerate" });
+                      } finally {
+                        setIsGeneratingAssets(false);
+                      }
+                    }}
+                    disabled={isGeneratingAssets}
+                  >
+                    {isGeneratingAssets ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                    Regenerate
+                  </Button>
 
-                  // If hero assets were skipped (not required), proceed directly to rendering
-                  if (response.data?.skipped) {
+                  <Button
+                    variant="hero"
+                    className="flex-1"
+                    onClick={async () => {
+                      if (!projectId) return;
+                      try {
+                        await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
+                        setCurrentStep("rendering");
+                        setRenderProgress(10);
+                        pollingIntervalRef.current = setInterval(() => {
+                          pollJobStatus(projectId);
+                        }, 3000);
+                      } catch (e: any) {
+                        toast({ variant: "destructive", title: "Rendering failed", description: e.message });
+                      }
+                    }}
+                  >
+                    <Check className="mr-2 h-4 w-4" />
+                    Approve & Render
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                onClick={async () => {
+                  if (!projectId) return;
+                  setIsGeneratingAssets(true);
+                  try {
+                    const response = await api.post(`/projects/${projectId}/hero-assets/generate`);
+
+                    // If hero assets were skipped (not required), proceed directly to rendering
+                    if (response.data?.skipped) {
+                      toast({
+                        title: "Hero assets skipped",
+                        description: response.data?.message || "Hero assets not required for this project.",
+                      });
+                      await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
+                      setCurrentStep("rendering");
+                      setRenderProgress(10);
+                      pollingIntervalRef.current = setInterval(() => {
+                        pollJobStatus(projectId);
+                      }, 3000);
+                      return;
+                    }
+
                     toast({
-                      title: "Hero assets skipped",
-                      description: response.data?.message || "Hero assets not required for this project.",
+                      title: "Hero asset ready",
+                      description: "Review the hero image before rendering.",
                     });
-                    await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
-                    setCurrentStep("rendering");
-                    setRenderProgress(10);
-                    pollingIntervalRef.current = setInterval(() => {
-                      pollJobStatus(projectId);
-                    }, 3000);
-                    return;
+                    setHeroAsset(response.data.asset);
+                  } catch (error: any) {
+                    toast({
+                      variant: "destructive",
+                      title: "Hero asset failed",
+                      description: error.response?.data?.error || error.message || "Failed to generate hero asset.",
+                    });
+                  } finally {
+                    setIsGeneratingAssets(false);
                   }
-
-                  toast({
-                    title: "Hero asset ready",
-                    description: "Hero image generated. Rendering will begin next.",
-                  });
-                  await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
-                  setCurrentStep("rendering");
-                  setRenderProgress(10);
-                  pollingIntervalRef.current = setInterval(() => {
-                    pollJobStatus(projectId);
-                  }, 3000);
-                } catch (error: any) {
-                  toast({
-                    variant: "destructive",
-                    title: "Hero asset failed",
-                    description: error.response?.data?.error || error.message || "Failed to generate hero asset.",
-                  });
-                } finally {
-                  setIsGeneratingAssets(false);
-                }
-              }}
-              disabled={isGeneratingAssets}
-            >
-              {isGeneratingAssets ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Generate Hero Image
-                </>
-              )}
-            </Button>
+                }}
+                disabled={isGeneratingAssets}
+              >
+                {isGeneratingAssets ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Generate Hero Image
+                  </>
+                )}
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}
