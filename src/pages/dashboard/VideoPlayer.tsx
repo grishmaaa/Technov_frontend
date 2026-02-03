@@ -409,6 +409,7 @@ export default function VideoPlayer() {
                   {videoData.duration}
                 </span>
                 <Badge variant="completed">Completed</Badge>
+                <Badge variant="destructive" className="ml-2">Debug V2</Badge>
               </div>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
