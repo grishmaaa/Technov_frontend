@@ -360,12 +360,7 @@ export default function VideoPlayer() {
               {/* Video Player */}
               {isPlaying && id ? (
                 <HlsPlayer
-                  src={
-                    // Prefer HLS if available (detected by .m3u8 extension which would be in finalVideoUrl metadata or if url ends with m3u8)
-                    videoData.finalVideoUrl?.endsWith('.m3u8')
-                      ? videoData.finalVideoUrl
-                      : `/api/projects/${id}/stream?token=${localStorage.getItem('accessToken')}`
-                  }
+                  src={`/api/projects/${id}/stream?token=${localStorage.getItem('accessToken')}`}
                   poster="/placeholder.png"
                   autoPlay
                   className="absolute inset-0 w-full h-full object-cover"
