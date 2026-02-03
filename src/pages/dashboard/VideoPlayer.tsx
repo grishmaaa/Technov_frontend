@@ -44,7 +44,17 @@ const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
     // Check for HLS stream (either explicit extension or MIME type inference)
     if (src.includes('.m3u8') || src.includes('/stream')) {
       if (Hls.isSupported()) {
-        const hls = new Hls();
+        const hls = new Hls({
+          xhrSetup: (xhr, url) => {
+            // Only attach token depending on if it matches our backend API or if it is relative
+            if (url.includes('/api/projects')) {
+              const token = localStorage.getItem('accessToken');
+              if (token) {
+                xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+              }
+            }
+          }
+        });
         hls.loadSource(src);
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
