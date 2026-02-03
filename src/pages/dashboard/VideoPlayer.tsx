@@ -53,7 +53,13 @@ const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
                 xhr.setRequestHeader('Authorization', `Bearer ${token}`);
               }
             }
-          }
+          },
+          // Performance Tuning
+          maxBufferLength: 30, // Target 30s buffer
+          maxMaxBufferLength: 600, // Allow up to 600s buffer
+          enableWorker: true,
+          lowLatencyMode: false, // Turn off low latency to prioritize stability/buffering
+          backBufferLength: 90
         });
         hls.loadSource(src);
         hls.attachMedia(video);
