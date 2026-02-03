@@ -806,7 +806,12 @@ export default function CreateFilm() {
                     src={heroAsset.url}
                     alt="Hero Character"
                     className="object-contain w-full h-full"
+                    referrerPolicy="no-referrer"
                   />
+                </div>
+                {/* DEBUG: Temporary URL display */}
+                <div className="text-xs text-muted-foreground break-all p-2 bg-muted rounded">
+                  Debug URL: {heroAsset.url || "MISSING"}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="hero-refinement">Refinement Instructions (Optional)</Label>
