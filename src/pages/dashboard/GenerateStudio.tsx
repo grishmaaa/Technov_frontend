@@ -278,10 +278,10 @@ export default function GenerateStudio() {
   }, [characters, currentSlide]);
 
   return (
-    <div className="h-[calc(100vh-5rem)] flex flex-col lg:flex-row gap-0 animate-fade-in -m-4 sm:-m-6 lg:-m-8">
-      {/* Left: Tools Panel - Fixed width, sticky */}
-      <div className="w-full lg:w-[380px] xl:w-[420px] flex-shrink-0 h-auto lg:h-full border-r border-border/50">
-        <div className="h-full overflow-hidden bg-card/80 backdrop-blur-xl">
+    <div className="fixed inset-0 top-[5rem] flex flex-col lg:flex-row animate-fade-in overflow-hidden">
+      {/* Left: Tools Panel - Fixed width */}
+      <aside className="w-full lg:w-[380px] xl:w-[420px] flex-shrink-0 h-[50vh] lg:h-full border-b lg:border-b-0 lg:border-r border-border/50 overflow-hidden">
+        <div className="h-full bg-card/80 backdrop-blur-xl">
           <ToolsPanel
             settings={settings}
             onSettingsChange={setSettings}
@@ -291,10 +291,10 @@ export default function GenerateStudio() {
             error={error}
           />
         </div>
-      </div>
+      </aside>
 
-      {/* Right: Carousel - Full remaining space */}
-      <div className="flex-1 min-w-0 h-[60vh] lg:h-full">
+      {/* Right: Carousel - Fixed remaining space */}
+      <main className="flex-1 min-w-0 h-[50vh] lg:h-full overflow-hidden">
         <StudioCarousel
           currentSlide={currentSlide}
           onSlideChange={setCurrentSlide}
@@ -309,7 +309,7 @@ export default function GenerateStudio() {
           onRegenerateCharacter={handleRegenerateCharacter}
           isApprovingScenes={isApprovingScenes}
         />
-      </div>
+      </main>
     </div>
   );
 }
