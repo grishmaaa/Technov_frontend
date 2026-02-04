@@ -46,7 +46,7 @@ export default function Dashboard() {
       )}>
         <TopBar />
         <main className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-          <Outlet />
+          <Outlet context={{ sidebarCollapsed }} />
         </main>
       </div>
     </div>

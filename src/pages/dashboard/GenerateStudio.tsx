@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import { ToolsPanel, StudioSettings } from "@/components/studio/ToolsPanel";
 import { StudioCarousel, SceneData, CharacterData, RenderProgress } from "@/components/studio/StudioCarousel";
 import { useToast } from "@/hooks/use-toast";
 import { useSocket } from "@/contexts/SocketContext";
 import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type DashboardContext = {
+  sidebarCollapsed: boolean;
+};
 
 const defaultSettings: StudioSettings = {
   story: "",
@@ -31,6 +36,7 @@ const defaultProgress: RenderProgress = {
 };
 
 export default function GenerateStudio() {
+  const { sidebarCollapsed } = useOutletContext<DashboardContext>();
   const [settings, setSettings] = useState<StudioSettings>(defaultSettings);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -278,7 +284,10 @@ export default function GenerateStudio() {
   }, [characters, currentSlide]);
 
   return (
-    <div className="fixed inset-0 top-16 flex animate-fade-in overflow-hidden z-10">
+    <div className={cn(
+      "fixed inset-0 top-16 flex animate-fade-in overflow-hidden z-10 transition-all duration-300",
+      sidebarCollapsed ? "lg:left-16" : "lg:left-64"
+    )}>
       {/* Left: Tools Panel - Fixed width, never shrinks */}
       <aside className="hidden lg:flex w-[320px] xl:w-[380px] 2xl:w-[420px] shrink-0 h-full border-r border-border/50 bg-card/95 backdrop-blur-xl">
         <div className="h-full w-full overflow-hidden">
