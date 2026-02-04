@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Download, Share2, Play, ExternalLink } from "lucide-react";
+import { Sparkles, Download, Share2, ExternalLink, Play, Crown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 interface VideoReadySlideProps {
   videoUrl?: string;
@@ -27,7 +27,7 @@ export function VideoReadySlide({ videoUrl, projectId, isActive }: VideoReadySli
       toast({
         variant: "destructive",
         title: "Download failed",
-        description: "Failed to download the video.",
+        description: "Please try again.",
       });
     }
   };
@@ -35,7 +35,7 @@ export function VideoReadySlide({ videoUrl, projectId, isActive }: VideoReadySli
   const handleShare = async () => {
     if (!projectId) return;
     const shareUrl = `${window.location.origin}/v/${projectId}`;
-    
+
     try {
       if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         await navigator.share({ title: "My AI Film", url: shareUrl });
@@ -43,52 +43,58 @@ export function VideoReadySlide({ videoUrl, projectId, isActive }: VideoReadySli
         await navigator.clipboard.writeText(shareUrl);
         toast({
           title: "Link copied!",
-          description: "Anyone with this link can watch your film.",
+          description: "Share your masterpiece with the world.",
         });
       }
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Share failed",
-        description: "Please copy the URL from your browser.",
       });
-    }
-  };
-
-  const handleViewProject = () => {
-    if (projectId) {
-      navigate(`/dashboard/project/${projectId}`);
     }
   };
 
   if (!videoUrl) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center">
-        <Sparkles className="h-16 w-16 text-muted-foreground/30 mb-4" />
-        <h3 className="text-lg font-semibold text-muted-foreground">Video Processing</h3>
-        <p className="text-sm text-muted-foreground/70 mt-2">
-          Your video will appear here once rendering is complete.
+      <div className="h-full flex flex-col items-center justify-center text-center">
+        {/* Floating Icon */}
+        <div className="relative mb-8">
+          <div className="w-32 h-32 rounded-3xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center animate-float">
+            <Crown className="h-16 w-16 text-primary/60" />
+          </div>
+        </div>
+
+        <h2 className="text-3xl md:text-4xl font-display font-bold mb-4 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text text-transparent">
+          Almost There
+        </h2>
+        <p className="text-muted-foreground max-w-md text-lg">
+          Your masterpiece will appear here once rendering completes.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Success Header */}
-      <div className="text-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent mb-4 animate-glow-pulse">
-          <Sparkles className="h-8 w-8 text-white" />
-        </div>
-        <h3 className="text-xl font-display font-bold">Your Film is Ready!</h3>
-        <p className="text-sm text-muted-foreground mt-1">
-          Cinematic AI magic, complete.
-        </p>
+    <div className="h-full flex flex-col items-center justify-center">
+      {/* Success Badge */}
+      <div className={cn(
+        "mb-6 flex items-center gap-2 px-4 py-2 rounded-full",
+        "bg-gradient-to-r from-primary/20 to-accent/20",
+        "border border-primary/30",
+        isActive && "animate-scale-in"
+      )}>
+        <Sparkles className="h-4 w-4 text-primary" />
+        <span className="text-sm font-medium">Your Film is Ready</span>
       </div>
 
-      {/* Video Player */}
-      <Card className="overflow-hidden border-2 border-primary/20 glow">
-        <div className="relative aspect-video bg-black">
+      {/* Video Player - Premium */}
+      <div className={cn(
+        "relative w-full max-w-4xl rounded-2xl overflow-hidden",
+        "bg-black shadow-2xl shadow-primary/10",
+        "ring-2 ring-primary/20",
+        isActive && "animate-fade-in"
+      )}>
+        <div className="aspect-video">
           <video
             src={videoUrl}
             controls
@@ -97,49 +103,54 @@ export function VideoReadySlide({ videoUrl, projectId, isActive }: VideoReadySli
             className="w-full h-full object-contain"
           />
         </div>
-      </Card>
+
+        {/* Glow Effect */}
+        <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 rounded-2xl blur-xl -z-10 opacity-50" />
+      </div>
 
       {/* Action Buttons */}
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="hero" size="lg" onClick={handleDownload} className="gap-2">
-          <Download className="h-4 w-4" />
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <Button
+          variant="hero"
+          size="lg"
+          onClick={handleDownload}
+          className="gap-2 px-8 glow"
+        >
+          <Download className="h-5 w-5" />
           Download
         </Button>
-        <Button variant="outline" size="lg" onClick={handleShare} className="gap-2">
-          <Share2 className="h-4 w-4" />
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={handleShare}
+          className="gap-2 px-8 glass border-primary/30 hover:bg-primary/10"
+        >
+          <Share2 className="h-5 w-5" />
           Share
         </Button>
       </div>
 
       {/* Social Formats */}
-      <Card className="bg-card/50">
-        <CardContent className="p-4">
-          <h4 className="text-sm font-medium mb-3">Download for Social</h4>
-          <div className="flex gap-2 flex-wrap">
-            <Badge variant="secondary" className="cursor-pointer hover:bg-primary/20 transition-colors">
-              TikTok 9:16
-            </Badge>
-            <Badge variant="secondary" className="cursor-pointer hover:bg-primary/20 transition-colors">
-              Instagram Reels
-            </Badge>
-            <Badge variant="secondary" className="cursor-pointer hover:bg-primary/20 transition-colors">
-              YouTube Shorts
-            </Badge>
-            <Badge variant="secondary" className="cursor-pointer hover:bg-primary/20 transition-colors">
-              YouTube 16:9
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+        {["TikTok", "Instagram", "YouTube Shorts", "YouTube 16:9"].map((format) => (
+          <Badge
+            key={format}
+            variant="secondary"
+            className="cursor-pointer px-4 py-1.5 hover:bg-primary/20 transition-colors"
+          >
+            {format}
+          </Badge>
+        ))}
+      </div>
 
-      {/* View Full Project */}
+      {/* View Project Link */}
       <Button
-        variant="ghost"
-        className="w-full gap-2 text-muted-foreground"
-        onClick={handleViewProject}
+        variant="link"
+        className="mt-6 text-muted-foreground hover:text-primary"
+        onClick={() => projectId && navigate(`/dashboard/project/${projectId}`)}
       >
-        <ExternalLink className="h-4 w-4" />
-        View Full Project Details
+        <ExternalLink className="h-4 w-4 mr-2" />
+        View Full Project
       </Button>
     </div>
   );

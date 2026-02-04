@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, FileText, Users, Clapperboard, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScriptSlide } from "./slides/ScriptSlide";
 import { CharactersSlide } from "./slides/CharactersSlide";
@@ -46,12 +46,7 @@ interface StudioCarouselProps {
   isApprovingScenes: boolean;
 }
 
-const slides = [
-  { id: 0, label: "Script", icon: FileText },
-  { id: 1, label: "Characters", icon: Users },
-  { id: 2, label: "Rendering", icon: Clapperboard },
-  { id: 3, label: "Video Ready", icon: Sparkles },
-];
+const slideLabels = ["Script", "Characters", "Rendering", "Complete"];
 
 export function StudioCarousel({
   currentSlide,
@@ -67,74 +62,84 @@ export function StudioCarousel({
   onRegenerateCharacter,
   isApprovingScenes,
 }: StudioCarouselProps) {
-  const canNavigateBack = currentSlide > 0;
-  const canNavigateForward = currentSlide < 3 && (
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState(0);
+
+  const hasCharacters = characters.length > 0;
+  const canGoNext = currentSlide < 3 && (
     (currentSlide === 0 && scenes.length > 0) ||
     (currentSlide === 1 && characters.every(c => c.approved)) ||
     (currentSlide === 2 && finalVideoUrl)
   );
+  const canGoPrev = currentSlide > 0;
 
-  // Check if we can skip characters slide (no characters detected)
-  const hasCharacters = characters.length > 0;
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setDragStart(e.clientX);
+  };
 
-  const handleNext = () => {
-    if (currentSlide === 0) {
-      onApproveScenes();
-    } else if (canNavigateForward) {
-      onSlideChange(currentSlide + 1);
+  const handleMouseUp = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    const diff = e.clientX - dragStart;
+    if (diff > 100 && canGoPrev) {
+      onSlideChange(currentSlide - 1);
+    } else if (diff < -100 && canGoNext) {
+      if (currentSlide === 0) onApproveScenes();
+      else onSlideChange(currentSlide + 1);
     }
   };
 
-  const handlePrev = () => {
-    if (canNavigateBack) {
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setIsDragging(true);
+    setDragStart(e.touches[0].clientX);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    const diff = e.changedTouches[0].clientX - dragStart;
+    if (diff > 80 && canGoPrev) {
       onSlideChange(currentSlide - 1);
+    } else if (diff < -80 && canGoNext) {
+      if (currentSlide === 0) onApproveScenes();
+      else onSlideChange(currentSlide + 1);
     }
   };
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Slide Indicators */}
-      <div className="px-6 py-4 border-b border-border">
-        <div className="flex items-center justify-between gap-2">
-          {slides.map((slide, index) => {
-            const Icon = slide.icon;
-            const isActive = currentSlide === slide.id;
-            const isCompleted = currentSlide > slide.id;
-            const isClickable = slide.id < currentSlide;
+    <div className="h-full flex flex-col relative overflow-hidden bg-gradient-to-br from-background via-background to-primary/5">
+      {/* Ambient Glow Effects */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-1/2 -right-1/2 w-full h-full bg-gradient-radial from-primary/10 via-transparent to-transparent opacity-50 animate-pulse-slow" />
+        <div className="absolute -bottom-1/2 -left-1/2 w-full h-full bg-gradient-radial from-accent/10 via-transparent to-transparent opacity-30 animate-pulse-slow" style={{ animationDelay: "1s" }} />
+      </div>
 
-            // Skip characters indicator if no characters
-            if (slide.id === 1 && !hasCharacters && currentSlide !== 1) {
-              return null;
-            }
-
-            return (
-              <button
-                key={slide.id}
-                onClick={() => isClickable && onSlideChange(slide.id)}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg transition-all text-sm",
-                  isActive && "bg-primary text-primary-foreground",
-                  isCompleted && "bg-success/20 text-success",
-                  !isActive && !isCompleted && "bg-secondary/50 text-muted-foreground",
-                  isClickable && "cursor-pointer hover:opacity-80"
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{slide.label}</span>
-              </button>
-            );
-          })}
+      {/* Slide Counter - Floating */}
+      <div className="absolute top-6 right-6 z-20">
+        <div className="glass px-4 py-2 rounded-full flex items-center gap-3">
+          <span className="text-2xl font-display font-bold text-primary">{String(currentSlide + 1).padStart(2, '0')}</span>
+          <span className="text-muted-foreground">/</span>
+          <span className="text-sm text-muted-foreground">04</span>
         </div>
       </div>
 
-      {/* Slide Content */}
-      <div className="flex-1 overflow-hidden relative">
+      {/* Main Slide Area */}
+      <div
+        className="flex-1 relative cursor-grab active:cursor-grabbing select-none"
+        onMouseDown={handleMouseDown}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={() => setIsDragging(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Slides Container */}
         <div
-          className="absolute inset-0 flex transition-transform duration-500 ease-out"
+          className="absolute inset-0 flex transition-transform duration-700 ease-out"
           style={{ transform: `translateX(-${currentSlide * 100}%)` }}
         >
-          {/* Slide 0: Script */}
-          <div className="w-full h-full flex-shrink-0 overflow-y-auto">
+          {/* Slide 1: Script */}
+          <div className="w-full h-full flex-shrink-0 p-6 lg:p-10">
             <ScriptSlide
               scenes={scenes}
               onRegenerateScene={onRegenerateScene}
@@ -142,8 +147,8 @@ export function StudioCarousel({
             />
           </div>
 
-          {/* Slide 1: Characters */}
-          <div className="w-full h-full flex-shrink-0 overflow-y-auto">
+          {/* Slide 2: Characters */}
+          <div className="w-full h-full flex-shrink-0 p-6 lg:p-10">
             <CharactersSlide
               characters={characters}
               onApprove={onApproveCharacter}
@@ -152,16 +157,16 @@ export function StudioCarousel({
             />
           </div>
 
-          {/* Slide 2: Rendering */}
-          <div className="w-full h-full flex-shrink-0 overflow-y-auto">
+          {/* Slide 3: Rendering */}
+          <div className="w-full h-full flex-shrink-0 p-6 lg:p-10">
             <RenderingSlide
               progress={renderProgress}
               isActive={currentSlide === 2}
             />
           </div>
 
-          {/* Slide 3: Video Ready */}
-          <div className="w-full h-full flex-shrink-0 overflow-y-auto">
+          {/* Slide 4: Video Ready */}
+          <div className="w-full h-full flex-shrink-0 p-6 lg:p-10">
             <VideoReadySlide
               videoUrl={finalVideoUrl}
               projectId={projectId}
@@ -169,62 +174,95 @@ export function StudioCarousel({
             />
           </div>
         </div>
-      </div>
 
-      {/* Navigation */}
-      <div className="px-6 py-4 border-t border-border flex items-center justify-between">
+        {/* Navigation Arrows - Floating */}
         <Button
-          variant="outline"
-          size="sm"
-          onClick={handlePrev}
-          disabled={!canNavigateBack}
-          className="gap-2"
+          variant="ghost"
+          size="icon"
+          className={cn(
+            "absolute left-4 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full glass border-0 transition-all duration-300",
+            canGoPrev ? "opacity-100 hover:scale-110 hover:bg-primary/20" : "opacity-0 pointer-events-none"
+          )}
+          onClick={() => canGoPrev && onSlideChange(currentSlide - 1)}
         >
-          <ChevronLeft className="h-4 w-4" />
-          Back
+          <ChevronLeft className="h-6 w-6" />
         </Button>
 
-        <div className="flex items-center gap-2">
-          {slides.map((slide) => (
-            <div
-              key={slide.id}
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            "absolute right-4 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full glass border-0 transition-all duration-300",
+            (canGoNext || (currentSlide === 0 && scenes.length > 0)) ? "opacity-100 hover:scale-110 hover:bg-primary/20" : "opacity-0 pointer-events-none"
+          )}
+          onClick={() => {
+            if (currentSlide === 0 && scenes.length > 0) onApproveScenes();
+            else if (canGoNext) onSlideChange(currentSlide + 1);
+          }}
+        >
+          <ChevronRight className="h-6 w-6" />
+        </Button>
+      </div>
+
+      {/* Bottom Navigation Bar */}
+      <div className="relative z-10 px-6 py-5 flex items-center justify-between">
+        {/* Progress Dots */}
+        <div className="flex items-center gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <button
+              key={i}
+              onClick={() => i < currentSlide && onSlideChange(i)}
               className={cn(
-                "w-2 h-2 rounded-full transition-all",
-                currentSlide === slide.id ? "bg-primary w-6" : "bg-muted"
+                "relative h-2 rounded-full transition-all duration-500 ease-out",
+                currentSlide === i ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30",
+                i < currentSlide && "cursor-pointer hover:bg-muted-foreground/50"
               )}
-            />
+            >
+              {currentSlide === i && (
+                <span className="absolute inset-0 rounded-full bg-primary animate-pulse-slow opacity-50" />
+              )}
+            </button>
           ))}
         </div>
 
-        {currentSlide === 0 && scenes.length > 0 && (
-          <Button
-            variant="hero"
-            size="sm"
-            onClick={handleNext}
-            disabled={isApprovingScenes}
-            className="gap-2"
-          >
-            {isApprovingScenes ? "Processing..." : "Approve & Next"}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        )}
+        {/* Slide Label */}
+        <div className="absolute left-1/2 -translate-x-1/2">
+          <span className="text-sm font-medium text-muted-foreground tracking-wide uppercase">
+            {slideLabels[currentSlide]}
+          </span>
+        </div>
 
-        {currentSlide === 1 && (
-          <Button
-            variant="hero"
-            size="sm"
-            onClick={handleNext}
-            disabled={!characters.every(c => c.approved)}
-            className="gap-2"
-          >
-            Start Render
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        )}
-
-        {currentSlide >= 2 && (
-          <div className="w-20" /> // Spacer for alignment
-        )}
+        {/* Action Button */}
+        <div className="flex items-center gap-3">
+          {currentSlide === 0 && scenes.length > 0 && (
+            <Button
+              variant="hero"
+              size="sm"
+              onClick={onApproveScenes}
+              disabled={isApprovingScenes}
+              className="gap-2 px-6 glow"
+            >
+              {isApprovingScenes ? "Processing..." : "Continue"}
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          )}
+          {currentSlide === 1 && characters.length > 0 && (
+            <Button
+              variant="hero"
+              size="sm"
+              disabled={!characters.every(c => c.approved)}
+              className="gap-2 px-6 glow"
+            >
+              Start Render
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          )}
+          {currentSlide < 2 && scenes.length === 0 && (
+            <p className="text-xs text-muted-foreground italic">
+              Swipe or use arrows to navigate
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
