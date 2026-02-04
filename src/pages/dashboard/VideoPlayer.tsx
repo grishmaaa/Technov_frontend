@@ -42,11 +42,11 @@ const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
     if (!video) return;
 
     // Check for HLS stream (either explicit extension or MIME type inference)
-    if (src.includes('.m3u8') || src.includes('/stream')) {
+    // AND ensure we haven't already fallen back to MP4
+    if ((src.includes('.m3u8') || src.includes('/stream')) && !src.includes('format=mp4')) {
       if (Hls.isSupported()) {
         const hls = new Hls({
           xhrSetup: (xhr, url) => {
-            // Only attach token depending on if it matches our backend API or if it is relative
             if (url.includes('/api/projects')) {
               const token = localStorage.getItem('accessToken');
               if (token) {
@@ -54,16 +54,32 @@ const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
               }
             }
           },
-          // Performance Tuning
-          maxBufferLength: 30, // Target 30s buffer
-          maxMaxBufferLength: 600, // Allow up to 600s buffer
+          maxBufferLength: 30,
+          maxMaxBufferLength: 600,
           enableWorker: true,
-          lowLatencyMode: false, // Turn off low latency to prioritize stability/buffering
+          lowLatencyMode: false,
           backBufferLength: 90
         });
+
+        // ERROR HANDLING & FALLBACK
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            console.warn('[VideoPlayer] HLS fatal error, falling back to MP4:', data);
+            hls.destroy();
+            // Fallback: Force backend to serve MP4
+            if (src.includes('?')) {
+              video.src = `${src}&format=mp4`;
+            } else {
+              video.src = `${src}?format=mp4`;
+            }
+            video.play().catch(() => { });
+          }
+        });
+
         hls.loadSource(src);
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          // console.log('[VideoPlayer] HLS manifest parsed, playing...');
           if (autoPlay) video.play().catch(() => { });
         });
         return () => hls.destroy();
@@ -75,9 +91,18 @@ const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
             video.play().catch(() => { });
           });
         }
+        // Native fallback listener
+        video.onerror = () => {
+          console.warn('[VideoPlayer] Native HLS error, falling back to MP4');
+          if (video.src.includes('?')) {
+            video.src = `${video.src}&format=mp4`;
+          } else {
+            video.src = `${video.src}?format=mp4`;
+          }
+        };
       }
     } else {
-      // Standard MP4
+      // Standard MP4 or Fallback Mode
       video.src = src;
       if (autoPlay) video.play().catch(() => { });
     }
