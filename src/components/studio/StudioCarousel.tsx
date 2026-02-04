@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -62,43 +62,89 @@ export function StudioCarousel({
   onRegenerateCharacter,
   isApprovingScenes,
 }: StudioCarouselProps) {
+  const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState(0);
+  const dragStartX = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Always allow navigation - slides show appropriate empty states
   const canGoNext = currentSlide < 3;
   const canGoPrev = currentSlide > 0;
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setDragStart(e.clientX);
-  };
-
-  const handleMouseUp = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    const diff = e.clientX - dragStart;
-    if (diff > 100 && canGoPrev) {
-      onSlideChange(currentSlide - 1);
-    } else if (diff < -100 && canGoNext) {
-      onSlideChange(currentSlide + 1);
-    }
-  };
-
+  // Touch handlers for swipe
   const handleTouchStart = (e: React.TouchEvent) => {
     setIsDragging(true);
-    setDragStart(e.touches[0].clientX);
+    dragStartX.current = e.touches[0].clientX;
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging) return;
+    const currentX = e.touches[0].clientX;
+    const diff = currentX - dragStartX.current;
+    
+    // Limit drag at edges
+    if ((currentSlide === 0 && diff > 0) || (currentSlide === 3 && diff < 0)) {
+      setDragOffset(diff * 0.3); // Rubber band effect
+    } else {
+      setDragOffset(diff);
+    }
+  };
+
+  const handleTouchEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    const diff = e.changedTouches[0].clientX - dragStart;
-    if (diff > 80 && canGoPrev) {
+
+    const containerWidth = containerRef.current?.offsetWidth || 400;
+    const threshold = containerWidth * 0.2; // 20% of container width
+
+    if (dragOffset > threshold && canGoPrev) {
       onSlideChange(currentSlide - 1);
-    } else if (diff < -80 && canGoNext) {
+    } else if (dragOffset < -threshold && canGoNext) {
       onSlideChange(currentSlide + 1);
     }
+
+    setDragOffset(0);
+  };
+
+  // Mouse handlers for desktop drag
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    dragStartX.current = e.clientX;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    const diff = e.clientX - dragStartX.current;
+    
+    if ((currentSlide === 0 && diff > 0) || (currentSlide === 3 && diff < 0)) {
+      setDragOffset(diff * 0.3);
+    } else {
+      setDragOffset(diff);
+    }
+  };
+
+  const handleMouseUp = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+
+    const containerWidth = containerRef.current?.offsetWidth || 400;
+    const threshold = containerWidth * 0.15;
+
+    if (dragOffset > threshold && canGoPrev) {
+      onSlideChange(currentSlide - 1);
+    } else if (dragOffset < -threshold && canGoNext) {
+      onSlideChange(currentSlide + 1);
+    }
+
+    setDragOffset(0);
+  };
+
+  // Calculate transform with drag offset
+  const getTransform = () => {
+    const baseOffset = currentSlide * 100;
+    const dragPercent = containerRef.current 
+      ? (dragOffset / containerRef.current.offsetWidth) * 100 
+      : 0;
+    return `translateX(calc(-${baseOffset}% + ${dragPercent}%))`;
   };
 
   return (
@@ -120,17 +166,24 @@ export function StudioCarousel({
 
       {/* Main Slide Area */}
       <div
-        className="flex-1 relative cursor-grab active:cursor-grabbing select-none"
-        onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={() => setIsDragging(false)}
+        ref={containerRef}
+        className="flex-1 relative select-none touch-pan-y"
+        style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
       >
         {/* Slides Container */}
         <div
-          className="absolute inset-0 flex transition-transform duration-700 ease-out"
-          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+          className={cn(
+            "absolute inset-0 flex",
+            !isDragging && "transition-transform duration-500 ease-out"
+          )}
+          style={{ transform: getTransform() }}
         >
           {/* Slide 1: Script */}
           <div className="w-full h-full flex-shrink-0 p-6 lg:p-10">
@@ -169,12 +222,13 @@ export function StudioCarousel({
           </div>
         </div>
 
-        {/* Navigation Arrows - Floating */}
+        {/* Navigation Arrows - Hidden on mobile, visible on desktop */}
         <Button
           variant="ghost"
           size="icon"
           className={cn(
             "absolute left-4 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full glass border-0 transition-all duration-300",
+            "hidden md:flex", // Hide on mobile
             canGoPrev ? "opacity-100 hover:scale-110 hover:bg-primary/20" : "opacity-0 pointer-events-none"
           )}
           onClick={() => canGoPrev && onSlideChange(currentSlide - 1)}
@@ -187,12 +241,22 @@ export function StudioCarousel({
           size="icon"
           className={cn(
             "absolute right-4 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full glass border-0 transition-all duration-300",
+            "hidden md:flex", // Hide on mobile
             canGoNext ? "opacity-100 hover:scale-110 hover:bg-primary/20" : "opacity-0 pointer-events-none"
           )}
           onClick={() => canGoNext && onSlideChange(currentSlide + 1)}
         >
           <ChevronRight className="h-6 w-6" />
         </Button>
+
+        {/* Swipe Hint - Mobile only, fades after first interaction */}
+        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 md:hidden pointer-events-none">
+          <div className="flex items-center gap-2 text-muted-foreground/50 text-xs animate-pulse">
+            <ChevronLeft className="h-4 w-4" />
+            <span>Swipe to navigate</span>
+            <ChevronRight className="h-4 w-4" />
+          </div>
+        </div>
       </div>
 
       {/* Bottom Navigation Bar */}
