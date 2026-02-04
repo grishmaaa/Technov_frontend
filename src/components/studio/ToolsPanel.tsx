@@ -11,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Collapsible,
   CollapsibleContent,
@@ -27,13 +26,11 @@ import {
   Lock,
   Loader2,
   ChevronDown,
-  Type,
   Film,
   Ratio,
-  MessageSquare,
-  Sun,
   PenTool,
   AlertCircle,
+  Clapperboard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -62,6 +59,103 @@ interface ToolsPanelProps {
   isGenerating: boolean;
   currentSlide: number;
   error?: string | null;
+}
+
+// Duration pill component
+function DurationPill({
+  value,
+  selected,
+  locked,
+  disabled,
+  onClick,
+}: {
+  value: string;
+  selected: boolean;
+  locked?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled || locked}
+      className={cn(
+        "relative h-10 px-4 rounded-full text-sm font-medium transition-all duration-300",
+        selected
+          ? "pill-active text-primary-foreground"
+          : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+        (disabled || locked) && "opacity-50 cursor-not-allowed"
+      )}
+    >
+      {value}
+      {locked && (
+        <Lock className="h-2.5 w-2.5 absolute top-1 right-1 text-muted-foreground" />
+      )}
+    </button>
+  );
+}
+
+// Glass select component wrapper
+function GlassSelect({
+  value,
+  onValueChange,
+  disabled,
+  children,
+  placeholder,
+}: {
+  value: string;
+  onValueChange: (v: string) => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  placeholder?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+      <SelectTrigger className="h-10 bg-muted/30 border-border/50 backdrop-blur-sm hover:bg-muted/50 transition-colors">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent className="glass-card border-border/50">
+        {children}
+      </SelectContent>
+    </Select>
+  );
+}
+
+// Glass switch row
+function GlassSwitchRow({
+  icon: Icon,
+  label,
+  sublabel,
+  checked,
+  onCheckedChange,
+  disabled,
+}: {
+  icon?: React.ComponentType<{ className?: string }>;
+  label: string;
+  sublabel?: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between py-3 px-4 rounded-xl bg-muted/20 border border-border/30 backdrop-blur-sm">
+      <div className="flex items-center gap-3">
+        {Icon && <Icon className="h-4 w-4 text-primary/70" />}
+        <div>
+          <span className="text-sm font-medium">{label}</span>
+          {sublabel && (
+            <p className="text-xs text-muted-foreground">{sublabel}</p>
+          )}
+        </div>
+      </div>
+      <Switch
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+        className="data-[state=checked]:bg-primary"
+      />
+    </div>
+  );
 }
 
 export function ToolsPanel({
@@ -116,267 +210,356 @@ export function ToolsPanel({
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  const estimatedCost = settings.duration === "60s" ? 60 : settings.duration === "30s" ? 30 : 8;
+  const estimatedCost =
+    settings.duration === "60s" ? 60 : settings.duration === "30s" ? 30 : 8;
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="p-4 border-b border-border shrink-0">
-        <h2 className="text-base font-display font-bold flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          Create Film
-        </h2>
+    <div className="h-full flex flex-col bg-gradient-to-b from-background via-background to-primary/5">
+      {/* Header with ambient glow */}
+      <div className="relative p-5 border-b border-border/50 shrink-0">
+        <div className="absolute inset-0 bg-gradient-radial from-primary/10 via-transparent to-transparent opacity-50" />
+        <div className="relative flex items-center justify-between">
+          <h2 className="text-lg font-display font-bold flex items-center gap-2">
+            <div className="p-2 rounded-lg bg-primary/20 glow-subtle">
+              <Clapperboard className="h-5 w-5 text-primary" />
+            </div>
+            <span className="text-gradient">Create Film</span>
+          </h2>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">Credits:</span>
+            <span className="font-bold text-primary">{credits}</span>
+          </div>
+        </div>
       </div>
 
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="p-4 space-y-4">
-          {/* Story Input - Always Visible */}
-          <div className="space-y-2">
+        <div className="p-5 space-y-6">
+          {/* Story Input - Premium Glass Card */}
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium flex items-center gap-1.5">
-                <PenTool className="h-3 w-3 text-muted-foreground" />
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <PenTool className="h-4 w-4 text-primary/70" />
                 Your Story
               </Label>
-              <span className={cn(
-                "text-[10px]",
-                wordCount < minWords ? "text-destructive" : "text-muted-foreground"
-              )}>
-                {wordCount}/{minWords}+ words
+              <span
+                className={cn(
+                  "text-xs px-2 py-0.5 rounded-full",
+                  wordCount < minWords
+                    ? "bg-destructive/20 text-destructive"
+                    : "bg-primary/20 text-primary"
+                )}
+              >
+                {wordCount}/{minWords}+
               </span>
             </div>
-            <Textarea
-              placeholder="Describe your video concept... A lone astronaut discovers an ancient temple on Mars..."
-              className="min-h-[100px] text-sm resize-none bg-background/50"
-              value={settings.story}
-              onChange={(e) => updateSetting("story", e.target.value)}
-              disabled={isDisabled}
-            />
-            {error && (
-              <p className="text-xs text-destructive flex items-center gap-1">
-                <AlertCircle className="h-3 w-3" />
-                {error}
-              </p>
+            <div className="relative">
+              <Textarea
+                placeholder="Describe your video concept... A lone astronaut discovers an ancient temple on Mars..."
+                className="min-h-[120px] text-sm resize-none bg-muted/30 border-border/50 backdrop-blur-sm focus:border-primary/50 focus:ring-primary/20 transition-all"
+                value={settings.story}
+                onChange={(e) => updateSetting("story", e.target.value)}
+                disabled={isDisabled}
+              />
+              {error && (
+                <div className="mt-2 p-2 rounded-lg bg-destructive/10 border border-destructive/30">
+                  <p className="text-xs text-destructive flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    {error}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Duration - Kling-style Pills */}
+          <div className="space-y-3">
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary/70" />
+              Duration
+            </Label>
+            {isPlanLoading ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (
+              <div className="flex gap-2">
+                <DurationPill
+                  value="8s"
+                  selected={settings.duration === "8s"}
+                  disabled={isDisabled}
+                  onClick={() => updateSetting("duration", "8s")}
+                />
+                <DurationPill
+                  value="30s"
+                  selected={settings.duration === "30s"}
+                  locked={isBaseUser}
+                  disabled={isDisabled}
+                  onClick={() =>
+                    !isBaseUser && updateSetting("duration", "30s")
+                  }
+                />
+                <DurationPill
+                  value="60s"
+                  selected={settings.duration === "60s"}
+                  locked={!isEliteUser}
+                  disabled={isDisabled}
+                  onClick={() =>
+                    isEliteUser && updateSetting("duration", "60s")
+                  }
+                />
+              </div>
             )}
           </div>
 
-          {/* Duration & Aspect - Compact Row */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                <Clock className="h-3 w-3 text-muted-foreground" />
-                Duration
-              </Label>
-              {isPlanLoading ? (
-                <Skeleton className="h-9 w-full" />
-              ) : (
-                <ToggleGroup
-                  type="single"
-                  value={settings.duration}
-                  onValueChange={(v) => {
-                    if (!v) return;
-                    if (v === "30s" && isBaseUser) return;
-                    if (v === "60s" && !isEliteUser) return;
-                    updateSetting("duration", v as StudioSettings["duration"]);
-                  }}
-                  className="grid grid-cols-3 gap-1"
-                  disabled={isDisabled}
-                >
-                  <ToggleGroupItem
-                    value="8s"
-                    className="h-8 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                  >
-                    8s
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="30s"
-                    disabled={isBaseUser}
-                    className={cn(
-                      "h-8 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground relative",
-                      isBaseUser && "opacity-50"
-                    )}
-                  >
-                    30s
-                    {isBaseUser && <Lock className="h-2.5 w-2.5 absolute top-0.5 right-0.5" />}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="60s"
-                    disabled={!isEliteUser}
-                    className={cn(
-                      "h-8 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground relative",
-                      !isEliteUser && "opacity-50"
-                    )}
-                  >
-                    60s
-                    {!isEliteUser && <Lock className="h-2.5 w-2.5 absolute top-0.5 right-0.5" />}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                <Ratio className="h-3 w-3 text-muted-foreground" />
-                Ratio
-              </Label>
-              <Select
-                value={settings.aspectRatio}
-                onValueChange={(v) => updateSetting("aspectRatio", v as StudioSettings["aspectRatio"])}
-                disabled={isDisabled}
-              >
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="16:9">16:9 Landscape</SelectItem>
-                  <SelectItem value="9:16">9:16 Portrait</SelectItem>
-                  <SelectItem value="1:1">1:1 Square</SelectItem>
-                  <SelectItem value="4:3">4:3 Classic</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          {/* Aspect Ratio - Glass Select */}
+          <div className="space-y-3">
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <Ratio className="h-4 w-4 text-primary/70" />
+              Aspect Ratio
+            </Label>
+            <GlassSelect
+              value={settings.aspectRatio}
+              onValueChange={(v) =>
+                updateSetting("aspectRatio", v as StudioSettings["aspectRatio"])
+              }
+              disabled={isDisabled}
+            >
+              <SelectItem value="16:9">16:9 Landscape</SelectItem>
+              <SelectItem value="9:16">9:16 Portrait</SelectItem>
+              <SelectItem value="1:1">1:1 Square</SelectItem>
+              <SelectItem value="4:3">4:3 Classic</SelectItem>
+            </GlassSelect>
           </div>
 
           {/* Style Section - Collapsible */}
-          <Collapsible open={openSections.style} onOpenChange={() => toggleSection("style")}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-              <span className="flex items-center gap-1.5">
-                <Palette className="h-3 w-3" />
+          <Collapsible
+            open={openSections.style}
+            onOpenChange={() => toggleSection("style")}
+          >
+            <CollapsibleTrigger className="flex items-center justify-between w-full py-3 px-4 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Palette className="h-4 w-4 text-primary/70" />
                 Style & Atmosphere
               </span>
-              <ChevronDown className={cn("h-3 w-3 transition-transform", openSections.style && "rotate-180")} />
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-muted-foreground transition-transform duration-300",
+                  openSections.style && "rotate-180"
+                )}
+              />
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-3 pt-2">
+            <CollapsibleContent className="space-y-4 pt-4">
               {/* Production Style */}
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Production Style</Label>
-                <ToggleGroup
-                  type="single"
-                  value={settings.productionStyle}
-                  onValueChange={(v) => {
-                    if (!v) return;
-                    if ((v === "cinematic-epic" || v === "performance-pro") && !isProUser) return;
-                    updateSetting("productionStyle", v);
-                  }}
-                  className="grid grid-cols-2 gap-1"
-                  disabled={isDisabled}
-                >
-                  <ToggleGroupItem value="social-vlog" className="h-7 text-[11px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                    Social Vlog
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="standard-clean" className="h-7 text-[11px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                    Standard
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="cinematic-epic"
-                    disabled={!isProUser}
-                    className={cn("h-7 text-[11px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground relative", !isProUser && "opacity-50")}
-                  >
-                    Cinematic
-                    {!isProUser && <Lock className="h-2 w-2 absolute top-0.5 right-0.5" />}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="performance-pro"
-                    disabled={!isProUser}
-                    className={cn("h-7 text-[11px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground relative", !isProUser && "opacity-50")}
-                  >
-                    Performance
-                    {!isProUser && <Lock className="h-2 w-2 absolute top-0.5 right-0.5" />}
-                  </ToggleGroupItem>
-                </ToggleGroup>
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">
+                  Production Style
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: "social-vlog", label: "Social Vlog", pro: false },
+                    { value: "standard-clean", label: "Standard", pro: false },
+                    { value: "cinematic-epic", label: "Cinematic", pro: true },
+                    {
+                      value: "performance-pro",
+                      label: "Performance",
+                      pro: true,
+                    },
+                  ].map((style) => (
+                    <button
+                      key={style.value}
+                      onClick={() =>
+                        (!style.pro || isProUser) &&
+                        updateSetting("productionStyle", style.value)
+                      }
+                      disabled={isDisabled || (style.pro && !isProUser)}
+                      className={cn(
+                        "relative h-9 rounded-lg text-xs font-medium transition-all duration-200",
+                        settings.productionStyle === style.value
+                          ? "pill-active text-primary-foreground"
+                          : "bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground border border-border/30",
+                        style.pro && !isProUser && "opacity-50 cursor-not-allowed"
+                      )}
+                    >
+                      {style.label}
+                      {style.pro && !isProUser && (
+                        <Lock className="h-2 w-2 absolute top-1 right-1" />
+                      )}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Artistic Atmosphere */}
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Artistic Atmosphere</Label>
-                <Select
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">
+                  Artistic Atmosphere
+                </Label>
+                <GlassSelect
                   value={settings.artisticAtmosphere}
                   onValueChange={(v) => {
-                    if (!isProUser && ["cyberpunk", "modern-anime", "hand-drawn-sketch"].includes(v)) return;
+                    if (
+                      !isProUser &&
+                      ["cyberpunk", "modern-anime", "hand-drawn-sketch"].includes(
+                        v
+                      )
+                    )
+                      return;
                     updateSetting("artisticAtmosphere", v);
                   }}
                   disabled={isDisabled}
                 >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="photorealistic">Photorealistic</SelectItem>
-                    <SelectItem value="film-noir">Film Noir</SelectItem>
-                    <SelectItem value="vintage-35mm">Vintage 35mm</SelectItem>
-                    <SelectItem value="cyberpunk" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">Cyberpunk {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                    <SelectItem value="modern-anime" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">Modern Anime {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                    <SelectItem value="hand-drawn-sketch" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">Hand-drawn {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                  <SelectItem value="photorealistic">Photorealistic</SelectItem>
+                  <SelectItem value="film-noir">Film Noir</SelectItem>
+                  <SelectItem value="vintage-35mm">Vintage 35mm</SelectItem>
+                  <SelectItem value="cyberpunk" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      Cyberpunk{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="modern-anime" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      Modern Anime{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="hand-drawn-sketch" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      Hand-drawn{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                </GlassSelect>
               </div>
 
               {/* Visual Mood */}
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Cinematic Mood</Label>
-                <Select
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">
+                  Cinematic Mood
+                </Label>
+                <GlassSelect
                   value={settings.visualMood}
                   onValueChange={(v) => {
-                    if (!isProUser && ["golden-ethereal", "high-contrast-noir", "hyper-saturated"].includes(v)) return;
+                    if (
+                      !isProUser &&
+                      [
+                        "golden-ethereal",
+                        "high-contrast-noir",
+                        "hyper-saturated",
+                      ].includes(v)
+                    )
+                      return;
                     updateSetting("visualMood", v);
                   }}
                   disabled={isDisabled}
                 >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="neutral-auto">Neutral / Auto</SelectItem>
-                    <SelectItem value="raw-gritty">Raw & Gritty</SelectItem>
-                    <SelectItem value="golden-ethereal" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">Golden Ethereal {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                    <SelectItem value="high-contrast-noir" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">High-Contrast Noir {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                    <SelectItem value="hyper-saturated" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">Hyper-Saturated {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                  <SelectItem value="neutral-auto">Neutral / Auto</SelectItem>
+                  <SelectItem value="raw-gritty">Raw & Gritty</SelectItem>
+                  <SelectItem value="golden-ethereal" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      Golden Ethereal{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="high-contrast-noir" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      High-Contrast Noir{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="hyper-saturated" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      Hyper-Saturated{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                </GlassSelect>
               </div>
             </CollapsibleContent>
           </Collapsible>
 
           {/* Technical Section */}
-          <Collapsible open={openSections.technical} onOpenChange={() => toggleSection("technical")}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-              <span className="flex items-center gap-1.5">
-                <Film className="h-3 w-3" />
+          <Collapsible
+            open={openSections.technical}
+            onOpenChange={() => toggleSection("technical")}
+          >
+            <CollapsibleTrigger className="flex items-center justify-between w-full py-3 px-4 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Film className="h-4 w-4 text-primary/70" />
                 Quality & Content
               </span>
-              <ChevronDown className={cn("h-3 w-3 transition-transform", openSections.technical && "rotate-180")} />
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-muted-foreground transition-transform duration-300",
+                  openSections.technical && "rotate-180"
+                )}
+              />
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-3 pt-2">
+            <CollapsibleContent className="space-y-4 pt-4">
               {/* Quality */}
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Quality Tier</Label>
-                <Select
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">
+                  Quality Tier
+                </Label>
+                <GlassSelect
                   value={settings.quality}
-                  onValueChange={(v) => updateSetting("quality", v as StudioSettings["quality"])}
+                  onValueChange={(v) =>
+                    updateSetting("quality", v as StudioSettings["quality"])
+                  }
                   disabled={isDisabled || !isProUser}
                 >
-                  <SelectTrigger className={cn("h-8 text-xs", !isProUser && "opacity-60")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="basic">Basic (Standard)</SelectItem>
-                    {isProUser && <SelectItem value="standard">Standard HD</SelectItem>}
-                    {isProUser && <SelectItem value="ultra-cinema">Ultra Cinema</SelectItem>}
-                    {isEliteUser && <SelectItem value="fast">Veo Fast (Elite)</SelectItem>}
-                  </SelectContent>
-                </Select>
+                  <SelectItem value="basic">Basic (Standard)</SelectItem>
+                  {isProUser && (
+                    <SelectItem value="standard">Standard HD</SelectItem>
+                  )}
+                  {isProUser && (
+                    <SelectItem value="ultra-cinema">Ultra Cinema</SelectItem>
+                  )}
+                  {isEliteUser && (
+                    <SelectItem value="fast">Veo Fast (Elite)</SelectItem>
+                  )}
+                </GlassSelect>
                 {!isProUser && (
                   <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                     <Lock className="h-2.5 w-2.5" /> Upgrade for more options
@@ -385,9 +568,11 @@ export function ToolsPanel({
               </div>
 
               {/* Content Focus */}
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Dialogue & Scene Mix</Label>
-                <Select
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">
+                  Dialogue & Scene Mix
+                </Label>
+                <GlassSelect
                   value={settings.contentFocus}
                   onValueChange={(v) => {
                     if (v === "performance-driven" && !isProUser) return;
@@ -395,156 +580,167 @@ export function ToolsPanel({
                   }}
                   disabled={isDisabled}
                 >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pure-visuals">Pure Visuals (No Dialogue)</SelectItem>
-                    <SelectItem value="balanced-narrative">Balanced Narrative (50/50)</SelectItem>
-                    <SelectItem value="performance-driven" disabled={!isProUser}>
-                      <span className="flex items-center gap-2">Performance Driven {!isProUser && <Badge variant="outline" className="text-[9px] py-0 px-1">PRO</Badge>}</span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                  <SelectItem value="pure-visuals">
+                    Pure Visuals (No Dialogue)
+                  </SelectItem>
+                  <SelectItem value="balanced-narrative">
+                    Balanced Narrative (50/50)
+                  </SelectItem>
+                  <SelectItem value="performance-driven" disabled={!isProUser}>
+                    <span className="flex items-center gap-2">
+                      Performance Driven{" "}
+                      {!isProUser && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
+                  </SelectItem>
+                </GlassSelect>
               </div>
             </CollapsibleContent>
           </Collapsible>
 
           {/* Audio Section */}
-          <Collapsible open={openSections.audio} onOpenChange={() => toggleSection("audio")}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-              <span className="flex items-center gap-1.5">
-                <Volume2 className="h-3 w-3" />
+          <Collapsible
+            open={openSections.audio}
+            onOpenChange={() => toggleSection("audio")}
+          >
+            <CollapsibleTrigger className="flex items-center justify-between w-full py-3 px-4 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Volume2 className="h-4 w-4 text-primary/70" />
                 Audio & Text
               </span>
-              <ChevronDown className={cn("h-3 w-3 transition-transform", openSections.audio && "rotate-180")} />
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-muted-foreground transition-transform duration-300",
+                  openSections.audio && "rotate-180"
+                )}
+              />
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-3 pt-2">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Dialogue Mode</Label>
-                  <Select
+            <CollapsibleContent className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">
+                    Dialogue Mode
+                  </Label>
+                  <GlassSelect
                     value={settings.audioMode}
                     onValueChange={(v) => updateSetting("audioMode", v)}
                     disabled={isDisabled}
                   >
-                    <SelectTrigger className="h-8 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NO_DIALOGUE">Ambient Only</SelectItem>
-                      <SelectItem value="DIALOGUE_ONLY">Dialogue Only</SelectItem>
-                      <SelectItem value="MIX">Mix (Dialogue + VO)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <SelectItem value="NO_DIALOGUE">Ambient Only</SelectItem>
+                    <SelectItem value="DIALOGUE_ONLY">Dialogue Only</SelectItem>
+                    <SelectItem value="MIX">Mix (Dialogue + VO)</SelectItem>
+                  </GlassSelect>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">On-Screen Text</Label>
-                  <Select
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">
+                    On-Screen Text
+                  </Label>
+                  <GlassSelect
                     value={settings.textMode}
                     onValueChange={(v) => updateSetting("textMode", v)}
                     disabled={isDisabled}
                   >
-                    <SelectTrigger className="h-8 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NO_TEXT">No Text</SelectItem>
-                      <SelectItem value="TEXT_ONLY">Text Only</SelectItem>
-                      <SelectItem value="TEXT_PLUS_VO">Text + VO</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <SelectItem value="NO_TEXT">No Text</SelectItem>
+                    <SelectItem value="TEXT_ONLY">Text Only</SelectItem>
+                    <SelectItem value="TEXT_PLUS_VO">Text + VO</SelectItem>
+                  </GlassSelect>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between py-1.5 px-2 rounded-md bg-muted/30">
-                <span className="text-xs">Background Music</span>
-                <Switch
-                  checked={settings.musicEnabled}
-                  onCheckedChange={(checked) => updateSetting("musicEnabled", checked)}
-                  disabled={isDisabled}
-                  className="scale-75"
-                />
-              </div>
+              <GlassSwitchRow
+                icon={Volume2}
+                label="Background Music"
+                checked={settings.musicEnabled}
+                onCheckedChange={(checked) =>
+                  updateSetting("musicEnabled", checked)
+                }
+                disabled={isDisabled}
+              />
             </CollapsibleContent>
           </Collapsible>
 
           {/* Extras Section */}
-          <Collapsible open={openSections.extras} onOpenChange={() => toggleSection("extras")}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-              <span className="flex items-center gap-1.5">
-                <Zap className="h-3 w-3" />
+          <Collapsible
+            open={openSections.extras}
+            onOpenChange={() => toggleSection("extras")}
+          >
+            <CollapsibleTrigger className="flex items-center justify-between w-full py-3 px-4 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Zap className="h-4 w-4 text-primary/70" />
                 Enhancements
               </span>
-              <ChevronDown className={cn("h-3 w-3 transition-transform", openSections.extras && "rotate-180")} />
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-muted-foreground transition-transform duration-300",
+                  openSections.extras && "rotate-180"
+                )}
+              />
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-2 pt-2">
-              <div className="flex items-center justify-between py-1.5 px-2 rounded-md bg-muted/30">
-                <div>
-                  <span className="text-xs">Hook Intro</span>
-                  <p className="text-[10px] text-muted-foreground">3s attention grabber</p>
-                </div>
-                <Switch
-                  checked={settings.hookEnabled}
-                  onCheckedChange={(checked) => updateSetting("hookEnabled", checked)}
-                  disabled={isDisabled}
-                  className="scale-75"
-                />
-              </div>
-              <div className="flex items-center justify-between py-1.5 px-2 rounded-md bg-muted/30">
-                <div className="flex items-center gap-1.5">
-                  <Smartphone className="h-3 w-3 text-muted-foreground" />
-                  <div>
-                    <span className="text-xs">Social Formats</span>
-                    <p className="text-[10px] text-muted-foreground">TikTok, IG, YT</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={settings.formatsEnabled}
-                  onCheckedChange={(checked) => updateSetting("formatsEnabled", checked)}
-                  disabled={isDisabled}
-                  className="scale-75"
-                />
-              </div>
+            <CollapsibleContent className="space-y-3 pt-4">
+              <GlassSwitchRow
+                icon={Zap}
+                label="Hook Intro"
+                sublabel="3s attention grabber"
+                checked={settings.hookEnabled}
+                onCheckedChange={(checked) =>
+                  updateSetting("hookEnabled", checked)
+                }
+                disabled={isDisabled}
+              />
+              <GlassSwitchRow
+                icon={Smartphone}
+                label="Social Formats"
+                sublabel="TikTok, IG, YT"
+                checked={settings.formatsEnabled}
+                onCheckedChange={(checked) =>
+                  updateSetting("formatsEnabled", checked)
+                }
+                disabled={isDisabled}
+              />
             </CollapsibleContent>
           </Collapsible>
         </div>
       </div>
 
-      {/* Footer - Generate */}
-      <div className="p-4 border-t border-border space-y-3 shrink-0 bg-card/80 backdrop-blur-sm">
+      {/* Footer - Big Generate Button */}
+      <div className="p-5 border-t border-border/50 space-y-4 shrink-0 bg-gradient-to-t from-background to-transparent">
         {/* Cost Summary */}
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-3">
-            <span className="text-muted-foreground">Cost:</span>
-            <span className="font-bold text-primary">~{estimatedCost}</span>
-          </div>
+        <div className="flex items-center justify-between text-sm px-1">
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Balance:</span>
-            <span className="font-semibold">{credits}</span>
+            <span className="text-muted-foreground">Est. Cost:</span>
+            <span className="font-bold text-primary text-lg">~{estimatedCost}</span>
           </div>
+          <div className="text-xs text-muted-foreground">credits</div>
         </div>
 
-        <Button
-          variant="hero"
-          size="default"
-          className="w-full"
+        {/* Big Kling-style Generate Button */}
+        <button
           onClick={onGenerate}
           disabled={isGenerating || currentSlide > 0 || wordCount < minWords}
+          className={cn(
+            "w-full h-14 rounded-xl btn-kling text-base flex items-center justify-center gap-3",
+            "disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
+          )}
         >
           {isGenerating ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Generating...
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span>Generating...</span>
             </>
           ) : (
             <>
-              <Sparkles className="h-4 w-4 mr-2" />
-              Generate Scenes
+              <Sparkles className="h-5 w-5" />
+              <span>Generate Scenes</span>
             </>
           )}
-        </Button>
+        </button>
       </div>
     </div>
   );

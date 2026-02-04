@@ -1,4 +1,3 @@
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Clapperboard, Loader2, CheckCircle2, Play, Sparkles, Cpu, Music, Film } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,6 +15,45 @@ interface RenderingSlideProps {
   isActive: boolean;
 }
 
+// Progress ring component
+function ProgressRing({ percent, size = 200, strokeWidth = 8 }: { percent: number; size?: number; strokeWidth?: number }) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = radius * 2 * Math.PI;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <svg width={size} height={size} className="progress-ring">
+      {/* Background circle */}
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="hsl(var(--muted))"
+        strokeWidth={strokeWidth}
+      />
+      {/* Progress circle with gradient */}
+      <defs>
+        <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="hsl(280 85% 65%)" />
+          <stop offset="100%" stopColor="hsl(320 85% 60%)" />
+        </linearGradient>
+      </defs>
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="url(#progressGradient)"
+        strokeWidth={strokeWidth}
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        className="progress-ring-circle"
+      />
+    </svg>
+  );
+}
+
 export function RenderingSlide({ progress, isActive }: RenderingSlideProps) {
   const isComplete = progress.percent >= 100;
 
@@ -28,17 +66,20 @@ export function RenderingSlide({ progress, isActive }: RenderingSlideProps) {
 
   if (progress.percent === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center">
+      <div className="h-full flex flex-col items-center justify-center text-center px-4">
         {/* Floating Icon */}
-        <div className="relative mb-8">
-          <div className="w-32 h-32 rounded-3xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center animate-float">
-            <Clapperboard className="h-16 w-16 text-primary/60" />
+        <div className="relative mb-10">
+          <div className="w-36 h-36 rounded-3xl glass-card flex items-center justify-center animate-float">
+            <Clapperboard className="h-16 w-16 text-primary" />
           </div>
-          <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-primary/30 animate-pulse-slow" />
+          {/* Glow effect */}
+          <div className="absolute inset-0 rounded-3xl bg-primary/20 blur-2xl -z-10 animate-pulse-slow" />
+          <div className="absolute -top-3 -right-3 w-6 h-6 rounded-full bg-gradient-to-br from-primary to-accent animate-pulse-slow" />
         </div>
 
-        <h2 className="text-3xl md:text-4xl font-display font-bold mb-4 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text text-transparent">
-          Ready to Render
+        <h2 className="text-4xl md:text-5xl font-display font-bold mb-4">
+          <span className="text-gradient">Ready</span>
+          <span className="text-foreground/80"> to Render</span>
         </h2>
         <p className="text-muted-foreground max-w-md text-lg leading-relaxed">
           Once you approve the scenes and characters, the AI will begin manufacturing your film.
@@ -49,81 +90,69 @@ export function RenderingSlide({ progress, isActive }: RenderingSlideProps) {
 
   return (
     <div className="h-full flex flex-col items-center justify-center">
-      {/* Main Progress Circle */}
+      {/* Main Progress Ring */}
       <div className="relative mb-10">
-        <div className={cn(
-          "w-48 h-48 rounded-full flex items-center justify-center",
-          "bg-gradient-to-br from-primary/10 to-accent/10",
-          "border-4 border-primary/20",
-          isComplete && "animate-glow-pulse"
-        )}>
-          {/* Inner Circle */}
-          <div className="w-36 h-36 rounded-full bg-card/80 backdrop-blur-sm flex flex-col items-center justify-center">
-            {isComplete ? (
-              <CheckCircle2 className="h-16 w-16 text-success animate-scale-in" />
-            ) : (
-              <>
-                <span className="text-5xl font-display font-bold text-primary">
-                  {progress.percent}
-                </span>
-                <span className="text-sm text-muted-foreground">percent</span>
-              </>
-            )}
-          </div>
+        <ProgressRing percent={progress.percent} size={200} strokeWidth={10} />
+        
+        {/* Center content */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          {isComplete ? (
+            <CheckCircle2 className="h-16 w-16 text-success animate-scale-in" />
+          ) : (
+            <>
+              <span className="text-5xl font-display font-bold text-gradient">
+                {progress.percent}
+              </span>
+              <span className="text-sm text-muted-foreground">percent</span>
+            </>
+          )}
         </div>
 
-        {/* Orbiting Dots */}
+        {/* Glow effect */}
         {!isComplete && (
-          <>
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-primary animate-pulse" />
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-3 h-3 rounded-full bg-accent/50 animate-pulse" style={{ animationDelay: "0.5s" }} />
-          </>
+          <div className="absolute inset-0 rounded-full bg-primary/10 blur-2xl -z-10 animate-pulse-slow" />
         )}
       </div>
 
       {/* Status Text */}
       <h2 className={cn(
         "text-2xl md:text-3xl font-display font-bold mb-2 text-center",
-        isComplete && "bg-gradient-to-r from-success to-primary bg-clip-text text-transparent"
+        isComplete && "text-gradient"
       )}>
         {isComplete ? "Masterpiece Complete!" : "Manufacturing Your Vision"}
       </h2>
-      <p className="text-muted-foreground mb-10 text-center">
+      <p className="text-muted-foreground mb-10 text-center max-w-md">
         {isComplete
           ? "Your cinematic creation is ready to view"
           : `Scene ${progress.currentScene} of ${progress.totalScenes} • ${progress.status}`}
       </p>
 
       {/* Stage Indicators */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4 md:gap-8">
         {stages.map((stage, index) => {
           const Icon = stage.icon;
+          const isActive = !stage.complete && progress.percent > (index * 25);
           return (
             <div
               key={stage.name}
-              className={cn(
-                "flex flex-col items-center gap-2 transition-all duration-500",
-                isActive && "animate-fade-in"
-              )}
-              style={{ animationDelay: `${index * 100}ms` }}
+              className="flex flex-col items-center gap-2"
             >
               <div className={cn(
-                "w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-500",
-                stage.complete
-                  ? "bg-success/20 text-success scale-110"
-                  : "bg-muted/30 text-muted-foreground"
+                "w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-500 glass-card",
+                stage.complete && "bg-success/20 border-success/30 scale-110",
+                isActive && "glow-subtle"
               )}>
                 {stage.complete ? (
-                  <CheckCircle2 className="h-6 w-6" />
-                ) : progress.percent > (index * 25) ? (
-                  <Loader2 className="h-6 w-6 animate-spin" />
+                  <CheckCircle2 className="h-6 w-6 text-success" />
+                ) : isActive ? (
+                  <Loader2 className="h-6 w-6 text-primary animate-spin" />
                 ) : (
-                  <Icon className="h-6 w-6" />
+                  <Icon className="h-6 w-6 text-muted-foreground" />
                 )}
               </div>
               <span className={cn(
                 "text-xs font-medium",
-                stage.complete ? "text-success" : "text-muted-foreground"
+                stage.complete ? "text-success" : isActive ? "text-primary" : "text-muted-foreground"
               )}>
                 {stage.name}
               </span>
@@ -141,7 +170,7 @@ export function RenderingSlide({ progress, isActive }: RenderingSlideProps) {
           </h4>
           <div className="grid grid-cols-3 gap-3">
             {progress.previewClips.slice(0, 3).map((clip) => (
-              <div key={clip.sceneId} className="aspect-video rounded-xl overflow-hidden bg-muted/30">
+              <div key={clip.sceneId} className="aspect-video rounded-xl overflow-hidden glass-card">
                 <video
                   src={clip.url}
                   className="w-full h-full object-cover"
