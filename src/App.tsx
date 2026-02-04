@@ -16,7 +16,7 @@ import VerifyEmailPending from "./pages/VerifyEmailPending";
 import VerifyEmailToken from "./pages/VerifyEmailToken";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/dashboard/Projects";
-import CreateFilm from "./pages/dashboard/CreateFilm";
+import GenerateStudio from "./pages/dashboard/GenerateStudio";
 import VideoPlayer from "./pages/dashboard/VideoPlayer";
 import ProjectDetail from "./pages/dashboard/ProjectDetail";
 import Credits from "./pages/dashboard/Credits";
@@ -61,7 +61,7 @@ const App = () => (
               {/* Dashboard routes */}
               <Route path="/dashboard" element={<Dashboard />}>
                 <Route index element={<Projects />} />
-                <Route path="create" element={<CreateFilm />} />
+                <Route path="create" element={<GenerateStudio />} />
                 <Route path="project/:id" element={<ProjectDetail />} />
                 <Route path="video/:id" element={<VideoPlayer />} />
                 <Route path="credits" element={<Credits />} />

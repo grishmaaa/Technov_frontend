@@ -1,0 +1,301 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { ToolsPanel, StudioSettings } from "@/components/studio/ToolsPanel";
+import { StudioCarousel, SceneData, CharacterData, RenderProgress } from "@/components/studio/StudioCarousel";
+import { useToast } from "@/hooks/use-toast";
+import { useSocket } from "@/contexts/SocketContext";
+import { api } from "@/lib/api";
+
+const defaultSettings: StudioSettings = {
+  duration: "8s",
+  style: "cinematic",
+  musicEnabled: true,
+  voiceEnabled: false,
+  voiceType: "neutral",
+  hookEnabled: false,
+  formatsEnabled: true,
+};
+
+const defaultProgress: RenderProgress = {
+  currentScene: 0,
+  totalScenes: 0,
+  percent: 0,
+  status: "Initializing...",
+  previewClips: [],
+};
+
+export default function GenerateStudio() {
+  const [settings, setSettings] = useState<StudioSettings>(defaultSettings);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isApprovingScenes, setIsApprovingScenes] = useState(false);
+
+  // Data for slides
+  const [scenes, setScenes] = useState<SceneData[]>([]);
+  const [characters, setCharacters] = useState<CharacterData[]>([]);
+  const [renderProgress, setRenderProgress] = useState<RenderProgress>(defaultProgress);
+  const [finalVideoUrl, setFinalVideoUrl] = useState<string | undefined>();
+  const [projectId, setProjectId] = useState<string | undefined>();
+
+  const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { socket } = useSocket();
+
+  // Cleanup polling
+  useEffect(() => {
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+    };
+  }, []);
+
+  // WebSocket listeners for real-time updates
+  useEffect(() => {
+    if (!socket || !projectId) return;
+
+    const handleProgress = (data: any) => {
+      if (data.projectId !== projectId) return;
+      setRenderProgress((prev) => ({
+        ...prev,
+        percent: data.percent || prev.percent,
+        status: data.status || prev.status,
+        currentScene: data.currentScene || prev.currentScene,
+      }));
+    };
+
+    const handlePreview = (data: any) => {
+      if (data.projectId !== projectId) return;
+      setRenderProgress((prev) => ({
+        ...prev,
+        previewClips: [...prev.previewClips, { sceneId: data.sceneId, url: data.url }],
+      }));
+    };
+
+    const handleComplete = (data: any) => {
+      if (data.projectId !== projectId) return;
+      setFinalVideoUrl(data.finalUrl);
+      setRenderProgress((prev) => ({ ...prev, percent: 100, status: "Complete!" }));
+      setCurrentSlide(3);
+      toast({ title: "🎬 Your film is ready!", description: "Time to share your masterpiece." });
+    };
+
+    socket.on("render-progress", handleProgress);
+    socket.on("preview-ready", handlePreview);
+    socket.on("final-ready", handleComplete);
+
+    return () => {
+      socket.off("render-progress", handleProgress);
+      socket.off("preview-ready", handlePreview);
+      socket.off("final-ready", handleComplete);
+    };
+  }, [socket, projectId, toast]);
+
+  // Generate handler
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    try {
+      const response = await api.post("/generate-script", {
+        story: `Generate a ${settings.duration} ${settings.style} video with ${settings.musicEnabled ? "music" : "no music"} and ${settings.voiceEnabled ? `${settings.voiceType} voiceover` : "no voiceover"}.`,
+        title: `Film ${new Date().toLocaleDateString()}`,
+        quality: "standard",
+        length: settings.duration,
+        aspectRatio: "16:9",
+        artisticAtmosphere: settings.style,
+        productionStyle: "cinematic-epic",
+        contentFocus: "pure-visuals",
+        visualMood: "neutral-auto",
+        audioMode: settings.voiceEnabled ? "DIALOGUE_ONLY" : "NO_DIALOGUE",
+        textMode: "NO_TEXT",
+        musicEnabled: settings.musicEnabled,
+        hookEnabled: settings.hookEnabled,
+        formatsEnabled: settings.formatsEnabled,
+      });
+
+      const { scenes: apiScenes, project } = response.data;
+      setProjectId(project.id);
+
+      // Map scenes to slide format
+      const mappedScenes: SceneData[] = apiScenes.map((s: any) => ({
+        id: s.id,
+        number: s.orderIndex,
+        duration: s.duration + "s",
+        shotType: s.promptText?.split(",")[0] || "Wide Shot",
+        description: s.actionDescription,
+      }));
+
+      setScenes(mappedScenes);
+      setRenderProgress((prev) => ({ ...prev, totalScenes: mappedScenes.length }));
+
+      // Move to script slide
+      setCurrentSlide(0);
+
+      toast({
+        title: "Script generated!",
+        description: `${mappedScenes.length} scenes created.`,
+      });
+    } catch (error: any) {
+      console.error("Generation failed:", error);
+      toast({
+        variant: "destructive",
+        title: "Generation failed",
+        description: error.response?.data?.error || error.message || "Please try again.",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Approve scenes and check for characters
+  const handleApproveScenes = async () => {
+    if (!projectId) return;
+    setIsApprovingScenes(true);
+
+    try {
+      await api.post(`/projects/${projectId}/review/approve`);
+
+      // Check if visual identity requires hero assets
+      const decision = await api.post(`/projects/${projectId}/visual-identity/decide`);
+
+      if (decision.data?.requiresHeroAssets && decision.data?.characters) {
+        // Has characters - show character slide
+        const chars: CharacterData[] = decision.data.characters.map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          imageUrl: c.imageUrl,
+          description: c.description,
+          approved: false,
+        }));
+        setCharacters(chars);
+        setCurrentSlide(1);
+      } else {
+        // No characters - skip to rendering
+        setCharacters([]);
+        await startRendering();
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Approval failed",
+        description: error.response?.data?.error || "Please try again.",
+      });
+    } finally {
+      setIsApprovingScenes(false);
+    }
+  };
+
+  // Start the actual rendering
+  const startRendering = async () => {
+    if (!projectId) return;
+
+    try {
+      await api.post(`/projects/${projectId}/generate`, {
+        qualityTier: "standard",
+        aspectRatio: "16:9",
+      });
+
+      setCurrentSlide(2);
+      setRenderProgress((prev) => ({ ...prev, percent: 5, status: "Queued for rendering..." }));
+
+      // Start polling for status
+      pollingRef.current = setInterval(async () => {
+        try {
+          const res = await api.get(`/projects/${projectId}/status`);
+          const { status, progress } = res.data;
+
+          setRenderProgress((prev) => ({
+            ...prev,
+            percent: progress || prev.percent,
+            status: status || prev.status,
+          }));
+
+          if (status === "COMPLETE" || status === "COMPLETED") {
+            if (pollingRef.current) clearInterval(pollingRef.current);
+            // Fetch final video URL
+            const projectRes = await api.get(`/projects/${projectId}`);
+            setFinalVideoUrl(projectRes.data.finalVideoUrl);
+            setCurrentSlide(3);
+          }
+        } catch (err) {
+          console.error("Polling error:", err);
+        }
+      }, 3000);
+
+      toast({
+        title: "Rendering started!",
+        description: "AI is crafting your cinematic masterpiece...",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Render failed",
+        description: error.response?.data?.error || "Please try again.",
+      });
+    }
+  };
+
+  // Regenerate a single scene
+  const handleRegenerateScene = async (sceneId: string) => {
+    toast({ title: "Regenerating scene...", description: "This may take a moment." });
+    // API call would go here
+  };
+
+  // Approve a character
+  const handleApproveCharacter = (characterId: string) => {
+    setCharacters((prev) =>
+      prev.map((c) => (c.id === characterId ? { ...c, approved: true } : c))
+    );
+  };
+
+  // Regenerate a character image
+  const handleRegenerateCharacter = async (characterId: string) => {
+    toast({ title: "Regenerating character...", description: "Creating new hero image." });
+    // API call would go here
+  };
+
+  // When all characters approved, auto-advance
+  useEffect(() => {
+    if (currentSlide === 1 && characters.length > 0 && characters.every((c) => c.approved)) {
+      const timer = setTimeout(() => {
+        startRendering();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [characters, currentSlide]);
+
+  return (
+    <div className="h-[calc(100vh-8rem)] flex gap-6 animate-fade-in">
+      {/* Left: Tools Panel (1/3) */}
+      <div className="w-full lg:w-1/3 xl:w-1/4 flex-shrink-0">
+        <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
+          <ToolsPanel
+            settings={settings}
+            onSettingsChange={setSettings}
+            onGenerate={handleGenerate}
+            isGenerating={isGenerating}
+            currentSlide={currentSlide}
+          />
+        </div>
+      </div>
+
+      {/* Right: Carousel (2/3) */}
+      <div className="flex-1 min-w-0">
+        <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
+          <StudioCarousel
+            currentSlide={currentSlide}
+            onSlideChange={setCurrentSlide}
+            scenes={scenes}
+            characters={characters}
+            renderProgress={renderProgress}
+            finalVideoUrl={finalVideoUrl}
+            projectId={projectId}
+            onApproveScenes={handleApproveScenes}
+            onRegenerateScene={handleRegenerateScene}
+            onApproveCharacter={handleApproveCharacter}
+            onRegenerateCharacter={handleRegenerateCharacter}
+            isApprovingScenes={isApprovingScenes}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
