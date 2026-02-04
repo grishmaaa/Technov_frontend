@@ -7,11 +7,17 @@ import { useSocket } from "@/contexts/SocketContext";
 import { api } from "@/lib/api";
 
 const defaultSettings: StudioSettings = {
+  story: "",
   duration: "8s",
-  style: "cinematic",
+  aspectRatio: "16:9",
+  quality: "basic",
+  artisticAtmosphere: "photorealistic",
+  productionStyle: "standard-clean",
+  contentFocus: "pure-visuals",
+  visualMood: "neutral-auto",
+  audioMode: "MIX",
+  textMode: "TEXT_ONLY",
   musicEnabled: true,
-  voiceEnabled: false,
-  voiceType: "neutral",
   hookEnabled: false,
   formatsEnabled: true,
 };
@@ -29,6 +35,7 @@ export default function GenerateStudio() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isApprovingScenes, setIsApprovingScenes] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Data for slides
   const [scenes, setScenes] = useState<SceneData[]>([]);
@@ -92,20 +99,27 @@ export default function GenerateStudio() {
 
   // Generate handler
   const handleGenerate = async () => {
+    const wordCount = settings.story.trim().split(/\s+/).filter(Boolean).length;
+    if (wordCount < 10) {
+      setError("Please enter at least 10 words to generate scenes.");
+      return;
+    }
+
+    setError(null);
     setIsGenerating(true);
     try {
       const response = await api.post("/generate-script", {
-        story: `Generate a ${settings.duration} ${settings.style} video with ${settings.musicEnabled ? "music" : "no music"} and ${settings.voiceEnabled ? `${settings.voiceType} voiceover` : "no voiceover"}.`,
+        story: settings.story,
         title: `Film ${new Date().toLocaleDateString()}`,
-        quality: "standard",
+        quality: settings.quality,
         length: settings.duration,
-        aspectRatio: "16:9",
-        artisticAtmosphere: settings.style,
-        productionStyle: "cinematic-epic",
-        contentFocus: "pure-visuals",
-        visualMood: "neutral-auto",
-        audioMode: settings.voiceEnabled ? "DIALOGUE_ONLY" : "NO_DIALOGUE",
-        textMode: "NO_TEXT",
+        aspectRatio: settings.aspectRatio,
+        artisticAtmosphere: settings.artisticAtmosphere,
+        productionStyle: settings.productionStyle,
+        contentFocus: settings.contentFocus,
+        visualMood: settings.visualMood,
+        audioMode: settings.audioMode,
+        textMode: settings.textMode,
         musicEnabled: settings.musicEnabled,
         hookEnabled: settings.hookEnabled,
         formatsEnabled: settings.formatsEnabled,
@@ -126,8 +140,8 @@ export default function GenerateStudio() {
       setScenes(mappedScenes);
       setRenderProgress((prev) => ({ ...prev, totalScenes: mappedScenes.length }));
 
-      // Move to script slide
-      setCurrentSlide(0);
+      // Start review process
+      await api.post(`/projects/${project.id}/review/start`);
 
       toast({
         title: "Script generated!",
@@ -135,6 +149,7 @@ export default function GenerateStudio() {
       });
     } catch (error: any) {
       console.error("Generation failed:", error);
+      setError(error.response?.data?.error || error.message || "Failed to generate. Please try again.");
       toast({
         variant: "destructive",
         title: "Generation failed",
@@ -189,8 +204,8 @@ export default function GenerateStudio() {
 
     try {
       await api.post(`/projects/${projectId}/generate`, {
-        qualityTier: "standard",
-        aspectRatio: "16:9",
+        qualityTier: settings.quality,
+        aspectRatio: settings.aspectRatio,
       });
 
       setCurrentSlide(2);
@@ -263,9 +278,9 @@ export default function GenerateStudio() {
   }, [characters, currentSlide]);
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex gap-6 animate-fade-in">
-      {/* Left: Tools Panel (1/3) */}
-      <div className="w-full lg:w-1/3 xl:w-1/4 flex-shrink-0">
+    <div className="h-[calc(100vh-8rem)] flex gap-4 animate-fade-in">
+      {/* Left: Tools Panel */}
+      <div className="w-80 xl:w-96 flex-shrink-0">
         <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
           <ToolsPanel
             settings={settings}
@@ -273,11 +288,12 @@ export default function GenerateStudio() {
             onGenerate={handleGenerate}
             isGenerating={isGenerating}
             currentSlide={currentSlide}
+            error={error}
           />
         </div>
       </div>
 
-      {/* Right: Carousel (2/3) */}
+      {/* Right: Carousel */}
       <div className="flex-1 min-w-0">
         <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
           <StudioCarousel
