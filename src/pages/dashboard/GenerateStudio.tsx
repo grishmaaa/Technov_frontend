@@ -278,10 +278,10 @@ export default function GenerateStudio() {
   }, [characters, currentSlide]);
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex gap-4 animate-fade-in">
-      {/* Left: Tools Panel */}
-      <div className="w-80 xl:w-96 flex-shrink-0">
-        <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
+    <div className="min-h-[calc(100vh-8rem)] flex flex-col lg:flex-row gap-4 animate-fade-in">
+      {/* Left: Tools Panel - Full width on mobile, fixed width on desktop */}
+      <div className="w-full lg:w-80 xl:w-96 flex-shrink-0">
+        <div className="lg:h-[calc(100vh-8rem)] rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
           <ToolsPanel
             settings={settings}
             onSettingsChange={setSettings}
@@ -293,8 +293,8 @@ export default function GenerateStudio() {
         </div>
       </div>
 
-      {/* Right: Carousel */}
-      <div className="flex-1 min-w-0">
+      {/* Right: Carousel - Full screen swipeable on mobile */}
+      <div className="flex-1 min-w-0 h-[60vh] lg:h-[calc(100vh-8rem)]">
         <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
           <StudioCarousel
             currentSlide={currentSlide}
