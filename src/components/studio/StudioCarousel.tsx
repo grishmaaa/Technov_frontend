@@ -65,12 +65,8 @@ export function StudioCarousel({
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState(0);
 
-  const hasCharacters = characters.length > 0;
-  const canGoNext = currentSlide < 3 && (
-    (currentSlide === 0 && scenes.length > 0) ||
-    (currentSlide === 1 && characters.every(c => c.approved)) ||
-    (currentSlide === 2 && finalVideoUrl)
-  );
+  // Always allow navigation - slides show appropriate empty states
+  const canGoNext = currentSlide < 3;
   const canGoPrev = currentSlide > 0;
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -85,8 +81,7 @@ export function StudioCarousel({
     if (diff > 100 && canGoPrev) {
       onSlideChange(currentSlide - 1);
     } else if (diff < -100 && canGoNext) {
-      if (currentSlide === 0) onApproveScenes();
-      else onSlideChange(currentSlide + 1);
+      onSlideChange(currentSlide + 1);
     }
   };
 
@@ -102,8 +97,7 @@ export function StudioCarousel({
     if (diff > 80 && canGoPrev) {
       onSlideChange(currentSlide - 1);
     } else if (diff < -80 && canGoNext) {
-      if (currentSlide === 0) onApproveScenes();
-      else onSlideChange(currentSlide + 1);
+      onSlideChange(currentSlide + 1);
     }
   };
 
@@ -193,12 +187,9 @@ export function StudioCarousel({
           size="icon"
           className={cn(
             "absolute right-4 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full glass border-0 transition-all duration-300",
-            (canGoNext || (currentSlide === 0 && scenes.length > 0)) ? "opacity-100 hover:scale-110 hover:bg-primary/20" : "opacity-0 pointer-events-none"
+            canGoNext ? "opacity-100 hover:scale-110 hover:bg-primary/20" : "opacity-0 pointer-events-none"
           )}
-          onClick={() => {
-            if (currentSlide === 0 && scenes.length > 0) onApproveScenes();
-            else if (canGoNext) onSlideChange(currentSlide + 1);
-          }}
+          onClick={() => canGoNext && onSlideChange(currentSlide + 1)}
         >
           <ChevronRight className="h-6 w-6" />
         </Button>
@@ -206,16 +197,15 @@ export function StudioCarousel({
 
       {/* Bottom Navigation Bar */}
       <div className="relative z-10 px-6 py-5 flex items-center justify-between">
-        {/* Progress Dots */}
+        {/* Progress Dots - All Clickable */}
         <div className="flex items-center gap-3">
           {[0, 1, 2, 3].map((i) => (
             <button
               key={i}
-              onClick={() => i < currentSlide && onSlideChange(i)}
+              onClick={() => onSlideChange(i)}
               className={cn(
-                "relative h-2 rounded-full transition-all duration-500 ease-out",
-                currentSlide === i ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30",
-                i < currentSlide && "cursor-pointer hover:bg-muted-foreground/50"
+                "relative h-2 rounded-full transition-all duration-500 ease-out cursor-pointer",
+                currentSlide === i ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50"
               )}
             >
               {currentSlide === i && (
@@ -232,7 +222,7 @@ export function StudioCarousel({
           </span>
         </div>
 
-        {/* Action Button */}
+        {/* Action Button - Only shows when relevant */}
         <div className="flex items-center gap-3">
           {currentSlide === 0 && scenes.length > 0 && (
             <Button
@@ -242,7 +232,7 @@ export function StudioCarousel({
               disabled={isApprovingScenes}
               className="gap-2 px-6 glow"
             >
-              {isApprovingScenes ? "Processing..." : "Continue"}
+              {isApprovingScenes ? "Processing..." : "Approve Scenes"}
               <ChevronRight className="h-4 w-4" />
             </Button>
           )}
@@ -256,11 +246,6 @@ export function StudioCarousel({
               Start Render
               <ChevronRight className="h-4 w-4" />
             </Button>
-          )}
-          {currentSlide < 2 && scenes.length === 0 && (
-            <p className="text-xs text-muted-foreground italic">
-              Swipe or use arrows to navigate
-            </p>
           )}
         </div>
       </div>
