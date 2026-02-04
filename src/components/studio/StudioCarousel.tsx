@@ -167,14 +167,14 @@ export function StudioCarousel({
         />
       </div>
 
-      {/* Slide Counter - Floating Glass */}
-      <div className="absolute top-6 right-6 z-20">
-        <div className="glass-card px-5 py-3 rounded-2xl flex items-center gap-3">
-          <span className="text-3xl font-display font-bold text-gradient">
+      {/* Slide Counter - Floating Glass (Compact) */}
+      <div className="absolute top-4 right-4 z-20">
+        <div className="glass-card px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+          <span className="text-sm font-semibold text-primary">
             {String(currentSlide + 1).padStart(2, "0")}
           </span>
-          <span className="text-muted-foreground/50">/</span>
-          <span className="text-sm text-muted-foreground">04</span>
+          <span className="text-muted-foreground/40 text-xs">/</span>
+          <span className="text-xs text-muted-foreground/60">04</span>
         </div>
       </div>
 
@@ -283,18 +283,18 @@ export function StudioCarousel({
       </div>
 
       {/* Bottom Navigation Bar */}
-      <div className="relative z-10 px-6 py-5 flex items-center justify-between border-t border-border/30 bg-gradient-to-t from-background/80 to-transparent backdrop-blur-sm">
-        {/* Progress Dots - Kling Style */}
+      <div className="relative z-10 px-6 py-5 flex items-center justify-center border-t border-border/30 bg-gradient-to-t from-background/80 to-transparent backdrop-blur-sm">
+        {/* Progress Dots - Centered */}
         <div className="flex items-center gap-3">
           {[0, 1, 2, 3].map((i) => (
             <button
               key={i}
               onClick={() => onSlideChange(i)}
               className={cn(
-                "relative h-2.5 rounded-full transition-all duration-500 ease-out cursor-pointer",
+                "relative h-2 rounded-full transition-all duration-500 ease-out cursor-pointer",
                 currentSlide === i
-                  ? "w-10 bg-gradient-to-r from-primary to-accent"
-                  : "w-2.5 bg-muted-foreground/30 hover:bg-muted-foreground/50"
+                  ? "w-8 bg-gradient-to-r from-primary to-accent"
+                  : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50"
               )}
             >
               {currentSlide === i && (
@@ -304,8 +304,8 @@ export function StudioCarousel({
           ))}
         </div>
 
-        {/* Action Button - Only shows when relevant */}
-        <div className="flex items-center gap-3">
+        {/* Action Button - Absolute positioned to the right */}
+        <div className="absolute right-6 flex items-center gap-3">
           {currentSlide === 0 && scenes.length > 0 && (
             <button
               onClick={onApproveScenes}
