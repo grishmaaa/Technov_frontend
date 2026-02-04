@@ -1,9 +1,7 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect, useRef } from "react";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -17,7 +15,6 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
-  Sparkles,
   Clock,
   Palette,
   Volume2,
@@ -28,9 +25,9 @@ import {
   ChevronDown,
   Film,
   Ratio,
-  PenTool,
   AlertCircle,
   Clapperboard,
+  ArrowUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -158,6 +155,112 @@ function GlassSwitchRow({
   );
 }
 
+// ChatGPT-style Prompt Input Component
+function ChatPromptInput({
+  value,
+  onChange,
+  onSubmit,
+  isGenerating,
+  disabled,
+  error,
+  wordCount,
+  minWords,
+  estimatedCost,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  isGenerating: boolean;
+  disabled: boolean;
+  error?: string | null;
+  wordCount: number;
+  minWords: number;
+  estimatedCost: number;
+}) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const canSubmit = wordCount >= minWords && !isGenerating && !disabled;
+
+  // Auto-expand textarea
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = "auto";
+      const newHeight = Math.min(textarea.scrollHeight, 180); // max ~6 rows
+      textarea.style.height = `${Math.max(44, newHeight)}px`;
+    }
+  }, [value]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && canSubmit) {
+      e.preventDefault();
+      onSubmit();
+    }
+  };
+
+  return (
+    <div className="p-4 border-t border-border/50 shrink-0 bg-gradient-to-t from-background to-transparent space-y-3">
+      {/* Cost indicator */}
+      <div className="flex items-center justify-between text-xs px-1">
+        <span className="text-muted-foreground">
+          Est. <span className="font-semibold text-primary">~{estimatedCost}</span> credits
+        </span>
+        <span
+          className={cn(
+            "px-2 py-0.5 rounded-full text-[10px] font-medium",
+            wordCount < minWords
+              ? "bg-muted text-muted-foreground"
+              : "bg-primary/20 text-primary"
+          )}
+        >
+          {wordCount}/{minWords}+ words
+        </span>
+      </div>
+
+      {/* Chat-style input container */}
+      <div className="chat-input-container rounded-2xl p-3">
+        <div className="flex items-end gap-3">
+          {/* Expandable textarea */}
+          <textarea
+            ref={textareaRef}
+            placeholder="Describe your video concept..."
+            className="flex-1 bg-transparent text-sm resize-none border-none outline-none placeholder:text-muted-foreground/60 min-h-[44px] max-h-[180px] py-2"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={disabled}
+            rows={1}
+          />
+
+          {/* Send button */}
+          <button
+            onClick={onSubmit}
+            disabled={!canSubmit}
+            className={cn(
+              "send-button-chat w-10 h-10 rounded-full flex items-center justify-center shrink-0",
+              "text-primary-foreground"
+            )}
+          >
+            {isGenerating ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <ArrowUp className="h-5 w-5" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Error display */}
+      {error && (
+        <div className="p-2 rounded-lg bg-destructive/10 border border-destructive/30">
+          <p className="text-xs text-destructive flex items-center gap-1.5">
+            <AlertCircle className="h-3.5 w-3.5" />
+            {error}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 export function ToolsPanel({
   settings,
   onSettingsChange,
@@ -235,43 +338,6 @@ export function ToolsPanel({
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto">
         <div className="p-5 space-y-6">
-          {/* Story Input - Premium Glass Card */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-sm font-medium flex items-center gap-2">
-                <PenTool className="h-4 w-4 text-primary/70" />
-                Your Story
-              </Label>
-              <span
-                className={cn(
-                  "text-xs px-2 py-0.5 rounded-full",
-                  wordCount < minWords
-                    ? "bg-destructive/20 text-destructive"
-                    : "bg-primary/20 text-primary"
-                )}
-              >
-                {wordCount}/{minWords}+
-              </span>
-            </div>
-            <div className="relative">
-              <Textarea
-                placeholder="Describe your video concept... A lone astronaut discovers an ancient temple on Mars..."
-                className="min-h-[120px] text-sm resize-none bg-muted/30 border-border/50 backdrop-blur-sm focus:border-primary/50 focus:ring-primary/20 transition-all"
-                value={settings.story}
-                onChange={(e) => updateSetting("story", e.target.value)}
-                disabled={isDisabled}
-              />
-              {error && (
-                <div className="mt-2 p-2 rounded-lg bg-destructive/10 border border-destructive/30">
-                  <p className="text-xs text-destructive flex items-center gap-1.5">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    {error}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Duration - Kling-style Pills */}
           <div className="space-y-3">
             <Label className="text-sm font-medium flex items-center gap-2">
@@ -709,39 +775,18 @@ export function ToolsPanel({
         </div>
       </div>
 
-      {/* Footer - Big Generate Button */}
-      <div className="p-5 border-t border-border/50 space-y-4 shrink-0 bg-gradient-to-t from-background to-transparent">
-        {/* Cost Summary */}
-        <div className="flex items-center justify-between text-sm px-1">
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Est. Cost:</span>
-            <span className="font-bold text-primary text-lg">~{estimatedCost}</span>
-          </div>
-          <div className="text-xs text-muted-foreground">credits</div>
-        </div>
-
-        {/* Big Kling-style Generate Button */}
-        <button
-          onClick={onGenerate}
-          disabled={isGenerating || currentSlide > 0 || wordCount < minWords}
-          className={cn(
-            "w-full h-14 rounded-xl btn-kling text-base flex items-center justify-center gap-3",
-            "disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
-          )}
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span>Generating...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-5 w-5" />
-              <span>Generate Scenes</span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* ChatGPT-style Prompt Input */}
+      <ChatPromptInput
+        value={settings.story}
+        onChange={(value) => updateSetting("story", value)}
+        onSubmit={onGenerate}
+        isGenerating={isGenerating}
+        disabled={isDisabled}
+        error={error}
+        wordCount={wordCount}
+        minWords={minWords}
+        estimatedCost={estimatedCost}
+      />
     </div>
   );
 }
