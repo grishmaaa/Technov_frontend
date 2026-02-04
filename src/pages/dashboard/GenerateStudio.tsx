@@ -278,10 +278,10 @@ export default function GenerateStudio() {
   }, [characters, currentSlide]);
 
   return (
-    <div className="h-[calc(100vh-5rem)] flex flex-col lg:flex-row animate-fade-in -mx-4 sm:-mx-6 lg:-mx-8 -mb-4 sm:-mb-6 lg:-mb-8">
-      {/* Left: Tools Panel - Fixed width */}
-      <aside className="w-full lg:w-[380px] xl:w-[420px] shrink-0 h-[50vh] lg:h-full border-b lg:border-b-0 lg:border-r border-border/50">
-        <div className="h-full bg-card/80 backdrop-blur-xl overflow-hidden">
+    <div className="fixed inset-0 top-16 flex animate-fade-in overflow-hidden z-10">
+      {/* Left: Tools Panel - Fixed width, never shrinks */}
+      <aside className="hidden lg:flex w-[320px] xl:w-[380px] 2xl:w-[420px] shrink-0 h-full border-r border-border/50 bg-card/95 backdrop-blur-xl">
+        <div className="h-full w-full overflow-hidden">
           <ToolsPanel
             settings={settings}
             onSettingsChange={setSettings}
@@ -293,8 +293,20 @@ export default function GenerateStudio() {
         </div>
       </aside>
 
-      {/* Right: Carousel - Remaining space */}
-      <main className="flex-1 min-w-0 h-[50vh] lg:h-full overflow-hidden">
+      {/* Mobile: Tools Panel - Show at top */}
+      <div className="lg:hidden fixed inset-x-0 top-16 h-[45vh] z-20 border-b border-border/50 bg-card/95 backdrop-blur-xl overflow-hidden">
+        <ToolsPanel
+          settings={settings}
+          onSettingsChange={setSettings}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+          currentSlide={currentSlide}
+          error={error}
+        />
+      </div>
+
+      {/* Right: Carousel - Fills all remaining space */}
+      <main className="flex-1 min-w-0 h-full lg:mt-0 mt-[45vh] overflow-hidden bg-background">
         <StudioCarousel
           currentSlide={currentSlide}
           onSlideChange={setCurrentSlide}
