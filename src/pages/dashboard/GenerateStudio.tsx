@@ -278,10 +278,10 @@ export default function GenerateStudio() {
   }, [characters, currentSlide]);
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] flex flex-col lg:flex-row gap-4 animate-fade-in">
-      {/* Left: Tools Panel - Full width on mobile, fixed width on desktop */}
-      <div className="w-full lg:w-80 xl:w-96 flex-shrink-0">
-        <div className="lg:h-[calc(100vh-8rem)] rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
+    <div className="h-[calc(100vh-5rem)] flex flex-col lg:flex-row gap-0 animate-fade-in -m-4 sm:-m-6 lg:-m-8">
+      {/* Left: Tools Panel - Fixed width, sticky */}
+      <div className="w-full lg:w-[380px] xl:w-[420px] flex-shrink-0 h-auto lg:h-full border-r border-border/50">
+        <div className="h-full overflow-hidden bg-card/80 backdrop-blur-xl">
           <ToolsPanel
             settings={settings}
             onSettingsChange={setSettings}
@@ -293,24 +293,22 @@ export default function GenerateStudio() {
         </div>
       </div>
 
-      {/* Right: Carousel - Full screen swipeable on mobile */}
-      <div className="flex-1 min-w-0 h-[60vh] lg:h-[calc(100vh-8rem)]">
-        <div className="h-full rounded-xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
-          <StudioCarousel
-            currentSlide={currentSlide}
-            onSlideChange={setCurrentSlide}
-            scenes={scenes}
-            characters={characters}
-            renderProgress={renderProgress}
-            finalVideoUrl={finalVideoUrl}
-            projectId={projectId}
-            onApproveScenes={handleApproveScenes}
-            onRegenerateScene={handleRegenerateScene}
-            onApproveCharacter={handleApproveCharacter}
-            onRegenerateCharacter={handleRegenerateCharacter}
-            isApprovingScenes={isApprovingScenes}
-          />
-        </div>
+      {/* Right: Carousel - Full remaining space */}
+      <div className="flex-1 min-w-0 h-[60vh] lg:h-full">
+        <StudioCarousel
+          currentSlide={currentSlide}
+          onSlideChange={setCurrentSlide}
+          scenes={scenes}
+          characters={characters}
+          renderProgress={renderProgress}
+          finalVideoUrl={finalVideoUrl}
+          projectId={projectId}
+          onApproveScenes={handleApproveScenes}
+          onRegenerateScene={handleRegenerateScene}
+          onApproveCharacter={handleApproveCharacter}
+          onRegenerateCharacter={handleRegenerateCharacter}
+          isApprovingScenes={isApprovingScenes}
+        />
       </div>
     </div>
   );
