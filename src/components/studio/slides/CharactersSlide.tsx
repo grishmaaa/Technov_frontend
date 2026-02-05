@@ -131,15 +131,60 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, onUpload,
               {/* Image Section */}
               <div className="aspect-[4/5] bg-black/20 relative overflow-hidden group-hover:shadow-2xl transition-all">
                 {character.imageUrl ? (
-                  <img
-                    src={character.imageUrl}
-                    alt={character.name}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
+                  <>
+                    <img
+                      src={character.imageUrl}
+                      alt={character.name}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                    {/* Actions Overlay (Hover) for existing images */}
+                    {!character.approved && (
+                      <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="h-9 w-9 glass-card hover:bg-white/20"
+                          onClick={() => handleRegenClick(character.id)}
+                          title="Regenerate with Prompt"
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="h-9 w-9 glass-card hover:bg-white/20"
+                          onClick={() => handleUploadClick(character.id)}
+                          title="Upload Reference"
+                        >
+                          <Upload className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/30">
-                    <User className="h-20 w-20 mb-2" />
-                    <span className="text-sm">Pending Generation</span>
+                  <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
+                    <User className="h-12 w-12 mb-3 text-muted-foreground/50" />
+                    <p className="text-sm text-muted-foreground mb-4">No Visual Yet</p>
+                    <div className="flex flex-col gap-2 w-full max-w-[140px]">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="w-full bg-primary/20 hover:bg-primary/30 text-primary border border-primary/20"
+                        onClick={() => handleRegenClick(character.id)}
+                      >
+                        <Sparkles className="h-3 w-3 mr-2" />
+                        Generate
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full border-white/10 hover:bg-white/5"
+                        onClick={() => handleUploadClick(character.id)}
+                      >
+                        <Upload className="h-3 w-3 mr-2" />
+                        Upload
+                      </Button>
+                    </div>
                   </div>
                 )}
 
@@ -150,30 +195,6 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, onUpload,
                       <Check className="h-10 w-10 text-success drop-shadow-lg mb-2" />
                       <span className="text-success font-medium tracking-wide">LOCKED</span>
                     </div>
-                  </div>
-                )}
-
-                {/* Actions Overlay (Hover) */}
-                {!character.approved && (
-                  <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                    <Button
-                      size="icon"
-                      variant="secondary"
-                      className="h-9 w-9 glass-card hover:bg-white/20"
-                      onClick={() => handleRegenClick(character.id)}
-                      title="Regenerate with Prompt"
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="secondary"
-                      className="h-9 w-9 glass-card hover:bg-white/20"
-                      onClick={() => handleUploadClick(character.id)}
-                      title="Upload Reference"
-                    >
-                      <Upload className="h-4 w-4" />
-                    </Button>
                   </div>
                 )}
               </div>
