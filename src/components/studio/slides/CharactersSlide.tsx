@@ -1,11 +1,15 @@
-import { Button } from "@/components/ui/button";
+import { useState, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Users, Check, RefreshCw, User, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button"; // Assuming Button exists
+import { Input } from "@/components/ui/input";   // Assuming Input exists
+import { Textarea } from "@/components/ui/textarea"; // Assuming Textarea exists
+import { Users, Check, RefreshCw, User, Sparkles, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface CharacterData {
   id: string;
-  name: string;
+  name: string;      // Character ID / Name
+  role?: string;     // NEW: Role (Protagonist, etc.)
   imageUrl?: string;
   description: string;
   approved: boolean;
@@ -14,39 +18,62 @@ export interface CharacterData {
 interface CharactersSlideProps {
   characters: CharacterData[];
   onApprove: (characterId: string) => void;
-  onRegenerate: (characterId: string) => void;
+  onRegenerate: (characterId: string, prompt: string) => void; // Updated signature
+  onUpload: (characterId: string, file: File) => void;         // New prop
   isActive: boolean;
 }
 
-export function CharactersSlide({ characters, onApprove, onRegenerate, isActive }: CharactersSlideProps) {
+export function CharactersSlide({ characters, onApprove, onRegenerate, onUpload, isActive }: CharactersSlideProps) {
+  const [regenTarget, setRegenTarget] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadTarget, setUploadTarget] = useState<string | null>(null);
+
+  const handleRegenClick = (id: string) => {
+    setRegenTarget(id);
+    setPrompt("");
+  };
+
+  const submitRegen = () => {
+    if (regenTarget && prompt.trim()) {
+      onRegenerate(regenTarget, prompt);
+      setRegenTarget(null);
+    }
+  };
+
+  const handleUploadClick = (id: string) => {
+    setUploadTarget(id);
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && uploadTarget) {
+      onUpload(uploadTarget, file);
+    }
+    setUploadTarget(null);
+    if (fileInputRef.current) fileInputRef.current.value = ""; // Reset
+  };
+
   if (characters.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-center px-4">
-        {/* Floating Icon */}
+        {/* Empty State Logic (Same as before) */}
         <div className="relative mb-10">
           <div className="w-36 h-36 rounded-3xl glass-card flex items-center justify-center animate-float">
             <Users className="h-16 w-16 text-accent" />
           </div>
-          {/* Glow effect */}
           <div className="absolute inset-0 rounded-3xl bg-accent/20 blur-2xl -z-10 animate-pulse-slow" />
-          <div className="absolute -top-3 -left-3 w-6 h-6 rounded-full bg-gradient-to-br from-accent to-primary animate-pulse-slow" />
-          <div className="absolute -bottom-4 -right-4 w-4 h-4 rounded-full bg-primary/60 animate-pulse-slow" style={{ animationDelay: "0.7s" }} />
         </div>
-
         <h2 className="text-4xl md:text-5xl font-display font-bold mb-4">
           <span className="text-gradient">Pure</span>
           <span className="text-foreground/80"> Visuals</span>
         </h2>
         <p className="text-muted-foreground max-w-md text-lg leading-relaxed">
-          No characters detected in your story. Your scene will feature cinematic environments and atmosphere.
+          No characters detected. Cinematic environment focus.
         </p>
-
-        {/* Decorative line */}
-        <div className="mt-12 flex items-center gap-4 text-muted-foreground/40">
-          <div className="w-20 h-px bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
-          <Sparkles className="h-5 w-5 text-accent/50" />
-          <div className="w-20 h-px bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
-        </div>
       </div>
     );
   }
@@ -55,7 +82,15 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, isActive 
   const approvedCount = characters.filter(c => c.approved).length;
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col relative">
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        className="hidden"
+        accept="image/*"
+      />
+
       {/* Header */}
       <div className="mb-6 lg:mb-8 flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -67,14 +102,14 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, isActive 
               <span className="text-gradient">Character</span> Gallery
             </h2>
             <p className="text-sm text-muted-foreground">
-              {approvedCount}/{characters.length} approved
+              Define the Look. {approvedCount}/{characters.length} locked.
             </p>
           </div>
         </div>
         {allApproved && (
           <Badge className="bg-success/20 text-success border-success/30 px-4 py-2 animate-scale-in">
             <Check className="h-4 w-4 mr-2" />
-            All Approved
+            Locked
           </Badge>
         )}
       </div>
@@ -87,76 +122,121 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, isActive 
               key={character.id}
               className={cn(
                 "group relative rounded-2xl overflow-hidden transition-all duration-300",
-                "glass-card-hover",
-                character.approved && "ring-2 ring-success/50",
+                "glass-card-hover border border-white/5",
+                character.approved && "ring-2 ring-success/50 bg-success/5",
                 isActive && "animate-fade-in"
               )}
-              style={{ animationDelay: `${index * 120}ms` }}
+              style={{ animationDelay: `${index * 100}ms` }}
             >
-              {/* Image */}
-              <div className="aspect-[4/5] bg-gradient-to-br from-muted/50 to-muted/20 relative overflow-hidden">
+              {/* Image Section */}
+              <div className="aspect-[4/5] bg-black/20 relative overflow-hidden group-hover:shadow-2xl transition-all">
                 {character.imageUrl ? (
                   <img
                     src={character.imageUrl}
                     alt={character.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <User className="h-20 w-20 text-muted-foreground/20" />
+                  <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/30">
+                    <User className="h-20 w-20 mb-2" />
+                    <span className="text-sm">Pending Generation</span>
                   </div>
                 )}
 
-                {/* Approved Overlay */}
+                {/* Status Overlay */}
                 {character.approved && (
-                  <div className="absolute inset-0 bg-success/10 flex items-center justify-center backdrop-blur-[1px]">
-                    <div className="w-16 h-16 rounded-full bg-success/90 flex items-center justify-center animate-scale-in shadow-lg shadow-success/30">
-                      <Check className="h-8 w-8 text-success-foreground" />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px]">
+                    <div className="flex flex-col items-center">
+                      <Check className="h-10 w-10 text-success drop-shadow-lg mb-2" />
+                      <span className="text-success font-medium tracking-wide">LOCKED</span>
                     </div>
                   </div>
                 )}
 
-                {/* Regenerate Button */}
-                <button
-                  className="absolute top-3 right-3 w-10 h-10 rounded-xl glass-card flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-primary/20"
-                  onClick={() => onRegenerate(character.id)}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </button>
-
-                {/* Gradient overlay */}
-                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-card to-transparent" />
+                {/* Actions Overlay (Hover) */}
+                {!character.approved && (
+                  <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <Button
+                      size="icon"
+                      variant="secondary"
+                      className="h-9 w-9 glass-card hover:bg-white/20"
+                      onClick={() => handleRegenClick(character.id)}
+                      title="Regenerate with Prompt"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="secondary"
+                      className="h-9 w-9 glass-card hover:bg-white/20"
+                      onClick={() => handleUploadClick(character.id)}
+                      title="Upload Reference"
+                    >
+                      <Upload className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
               </div>
 
-              {/* Info */}
-              <div className="p-4 bg-card/50">
-                <h3 className="font-display font-semibold text-lg mb-1">{character.name}</h3>
-                <p className="text-xs text-muted-foreground line-clamp-2 mb-4">
+              {/* Info Section */}
+              <div className="p-4">
+                <div className="flex justify-between items-start mb-1">
+                  <h3 className="font-display font-bold text-lg">{character.name}</h3>
+                  {character.role && <Badge variant="outline" className="text-[10px] uppercase tracking-wider">{character.role}</Badge>}
+                </div>
+
+                <p className="text-xs text-muted-foreground line-clamp-3 mb-4 h-10 leading-relaxed">
                   {character.description}
                 </p>
-                <button
+
+                <Button
                   onClick={() => onApprove(character.id)}
                   className={cn(
-                    "w-full h-10 rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-all duration-200",
+                    "w-full transition-all duration-300",
                     character.approved
-                      ? "bg-success/20 text-success border border-success/30"
-                      : "btn-kling"
+                      ? "bg-transparent border border-success/30 text-success hover:bg-success/10"
+                      : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20"
                   )}
+                  disabled={character.approved}
                 >
-                  {character.approved ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      Approved
-                    </>
-                  ) : (
-                    "Approve Look"
-                  )}
-                </button>
+                  {character.approved ? "Character Locked" : "Approve Look"}
+                </Button>
               </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* Regeneration Modal */}
+      {regenTarget && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md bg-[#1e1e2e] border border-white/10 rounded-2xl p-6 shadow-2xl scale-100 animate-in zoom-in-95">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold font-display">Refine Character</h3>
+              <Button variant="ghost" size="icon" onClick={() => setRegenTarget(null)}><X className="h-4 w-4" /></Button>
+            </div>
+
+            <p className="text-sm text-muted-foreground mb-4">
+              Describe how this character should look differently. This will guide the regeneration.
+            </p>
+
+            <Textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="E.g. Make him older, add glasses, change hair color..."
+              className="bg-black/20 border-white/10 min-h-[100px] mb-4 focus:ring-accent"
+            />
+
+            <div className="flex gap-3 justify-end">
+              <Button variant="outline" onClick={() => setRegenTarget(null)}>Cancel</Button>
+              <Button onClick={submitRegen} disabled={!prompt.trim()} className="bg-accent text-accent-foreground hover:bg-accent/90">
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Regenerate
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
