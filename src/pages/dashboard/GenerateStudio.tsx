@@ -92,14 +92,26 @@ export default function GenerateStudio() {
       toast({ title: "🎬 Your film is ready!", description: "Time to share your masterpiece." });
     };
 
+    const handleError = (data: any) => {
+      if (data.projectId !== projectId) return;
+      setRenderProgress((prev) => ({ ...prev, status: "FAILED" }));
+      toast({
+        variant: "destructive",
+        title: "Generation Failed",
+        description: data.error || "An unexpected error occurred during rendering."
+      });
+    };
+
     socket.on("render-progress", handleProgress);
     socket.on("preview-ready", handlePreview);
     socket.on("final-ready", handleComplete);
+    socket.on("render-error", handleError);
 
     return () => {
       socket.off("render-progress", handleProgress);
       socket.off("preview-ready", handlePreview);
       socket.off("final-ready", handleComplete);
+      socket.off("render-error", handleError);
     };
   }, [socket, projectId, toast]);
 
