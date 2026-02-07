@@ -268,9 +268,79 @@ export default function GenerateStudio() {
   };
 
   // Regenerate a character image
-  const handleRegenerateCharacter = async (characterId: string) => {
+  const handleRegenerateCharacter = async (characterId: string, userInstructions: string) => {
+    if (!projectId) return;
     toast({ title: "Regenerating character...", description: "Creating new hero image." });
-    // API call would go here
+    try {
+      const response = await api.post(`/projects/${projectId}/hero-assets/generate`, {
+        regenerate: true,
+        characterId: characterId,
+        userPrompt: userInstructions
+      });
+
+      const newAsset = response.data.asset;
+      setCharacters(prev => prev.map(c =>
+        c.id === characterId ? { ...c, imageUrl: newAsset.url, approved: false } : c
+      ));
+
+      toast({ title: "Character updated!" });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Regeneration failed",
+        description: error.response?.data?.error || "Please try again."
+      });
+    }
+  };
+
+  // Upload a character reference image
+  const handleUploadCharacter = async (characterId: string, file: File) => {
+    if (!projectId) return;
+
+    toast({ title: "Uploading...", description: "Preparing your character reference." });
+
+    try {
+      // 1. Get Presigned URL
+      const extension = file.name.split('.').pop() || 'png';
+      const presignResponse = await api.post('/storage/presign', {
+        extension,
+        contentType: file.type,
+        prefix: 'character-references'
+      });
+
+      const { uploadUrl, objectKey } = presignResponse.data;
+
+      // 2. Upload to Storage
+      await fetch(uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': file.type
+        }
+      });
+
+      // 3. Update Project Asset in DB
+      const imageUrl = uploadUrl.split('?')[0]; // The public URL (before query params)
+      const saveResponse = await api.post(`/projects/${projectId}/hero-assets/generate`, {
+        characterId,
+        imageUrl
+      });
+
+      const newAsset = saveResponse.data.asset || { url: imageUrl };
+
+      setCharacters(prev => prev.map(c =>
+        c.id === characterId ? { ...c, imageUrl: newAsset.url, approved: false } : c
+      ));
+
+      toast({ title: "Upload successful!", description: "Character reference updated." });
+    } catch (error: any) {
+      console.error("Upload failed:", error);
+      toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: error.response?.data?.error || "Check your internet connection and try again."
+      });
+    }
   };
 
   // When all characters approved, auto-advance
@@ -328,6 +398,7 @@ export default function GenerateStudio() {
           onRegenerateScene={handleRegenerateScene}
           onApproveCharacter={handleApproveCharacter}
           onRegenerateCharacter={handleRegenerateCharacter}
+          onUploadCharacter={handleUploadCharacter}
           isApprovingScenes={isApprovingScenes}
         />
       </main>

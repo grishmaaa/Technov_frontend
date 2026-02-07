@@ -42,7 +42,8 @@ interface StudioCarouselProps {
   onApproveScenes: () => void;
   onRegenerateScene: (sceneId: string) => void;
   onApproveCharacter: (characterId: string) => void;
-  onRegenerateCharacter: (characterId: string) => void;
+  onRegenerateCharacter: (characterId: string, prompt: string) => void;
+  onUploadCharacter: (characterId: string, file: File) => void;
   isApprovingScenes: boolean;
 }
 
@@ -60,6 +61,7 @@ export function StudioCarousel({
   onRegenerateScene,
   onApproveCharacter,
   onRegenerateCharacter,
+  onUploadCharacter,
   isApprovingScenes,
 }: StudioCarouselProps) {
   const [dragOffset, setDragOffset] = useState(0);
@@ -223,6 +225,7 @@ export function StudioCarousel({
               characters={characters}
               onApprove={onApproveCharacter}
               onRegenerate={onRegenerateCharacter}
+              onUpload={onUploadCharacter}
               isActive={currentSlide === 1}
             />
           </div>
