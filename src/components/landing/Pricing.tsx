@@ -54,24 +54,24 @@ const plans = [
 
 export function Pricing() {
   return (
-    <section id="pricing" className="py-20 md:py-24 relative">
+    <section id="pricing" className="py-12 md:py-24 relative">
       <div className="container px-4 md:px-6 mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
+        <div className="text-center mb-8 md:mb-16">
+          <h2 className="text-2xl md:text-4xl font-display font-bold mb-3 md:mb-4">
             Simple, Transparent Pricing
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">
             Choose the plan that fits your creative needs
           </p>
         </div>
 
         {/* Pricing Cards Row */}
-        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {plans.map((plan) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 max-w-6xl mx-auto">
+          {plans.map((plan, index) => (
             <Card
               key={plan.name}
               variant={plan.popular ? "glow" : "default"}
-              className={`relative flex flex-col ${plan.popular ? "border-primary/50" : ""}`}
+              className={`relative flex flex-col ${plan.popular ? "border-primary/50 order-first md:order-none" : ""}`}
             >
               {plan.popular && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -80,29 +80,29 @@ export function Pricing() {
                   </span>
                 </div>
               )}
-              <CardHeader className="text-center pb-2">
-                <CardTitle className="text-2xl">{plan.name}</CardTitle>
-                <CardDescription>{plan.description}</CardDescription>
+              <CardHeader className="text-center pb-2 pt-6 md:pt-6">
+                <CardTitle className="text-xl md:text-2xl">{plan.name}</CardTitle>
+                <CardDescription className="text-xs md:text-sm">{plan.description}</CardDescription>
               </CardHeader>
-              <CardContent className="text-center pt-4 pb-6 flex-1">
-                <div className="mb-6">
-                  <span className="text-4xl font-display font-bold">{plan.price}</span>
-                  <span className="text-muted-foreground">{plan.period}</span>
+              <CardContent className="text-center pt-3 md:pt-4 pb-4 md:pb-6 flex-1">
+                <div className="mb-4 md:mb-6">
+                  <span className="text-3xl md:text-4xl font-display font-bold">{plan.price}</span>
+                  <span className="text-muted-foreground text-sm">{plan.period}</span>
                 </div>
-                <ul className="space-y-2.5 text-left">
+                <ul className="space-y-2 text-left">
                   {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
+                    <li key={feature} className="flex items-start gap-2">
                       <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                      <span className="text-sm text-muted-foreground">{feature}</span>
+                      <span className="text-xs md:text-sm text-muted-foreground">{feature}</span>
                     </li>
                   ))}
                 </ul>
               </CardContent>
-              <CardFooter className="mt-auto">
+              <CardFooter className="mt-auto pb-4 md:pb-6">
                 <Button
                   variant={plan.popular ? "hero" : "outline"}
                   size="lg"
-                  className="w-full"
+                  className="w-full text-sm md:text-base"
                   asChild
                 >
                   <Link to="/signup">{plan.cta}</Link>
@@ -113,10 +113,14 @@ export function Pricing() {
         </div>
 
         {/* Demo Videos Row - Aligned */}
-        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto mt-6">
-          {plans.map((plan) => (
-            <Card key={`${plan.name}-demo`} variant="glass" className="overflow-hidden">
-              <div className="p-3 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 max-w-6xl mx-auto mt-4 md:mt-6">
+          {plans.map((plan, index) => (
+            <Card 
+              key={`${plan.name}-demo`} 
+              variant="glass" 
+              className={`overflow-hidden ${plan.popular ? "order-first md:order-none" : ""}`}
+            >
+              <div className="p-3 space-y-2 md:space-y-3">
                 <p className="text-xs text-muted-foreground text-center font-medium">
                   {plan.name} Quality Demo
                 </p>
@@ -132,7 +136,7 @@ export function Pricing() {
                 </AspectRatio>
                 <div className="pt-2 border-t border-border/50">
                   <p className="text-[10px] text-muted-foreground/70 font-medium mb-1">Prompt:</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-[11px] md:text-xs text-muted-foreground leading-relaxed">
                     {plan.demoPrompt}
                   </p>
                 </div>
