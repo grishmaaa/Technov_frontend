@@ -18,6 +18,7 @@ const plans = [
     cta: "Start Basic",
     popular: false,
     demoVideo: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway. He finds a glowing blue data chip in a puddle. He picks it up and says, 'This shouldn't exist.' A holographic woman flickers into existence behind him.",
   },
   {
     name: "Pro",
@@ -32,6 +33,7 @@ const plans = [
     cta: "Go Pro",
     popular: true,
     demoVideo: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light, then slowly zooms out to reveal wide green agricultural fields laid like patchwork below, the mountain standing steady behind them like a guardian. Down in the fields sits a small clay-and-tile house with a mango tree and a low fence, and a family starts their day with unhurried rhythm—mother sweeping the courtyard, father rinsing his face at the hand pump, and the children laughing as they chase a stubborn hen that's stolen a grain of rice.",
   },
   {
     name: "Elite",
@@ -46,6 +48,7 @@ const plans = [
     cta: "Go Elite",
     popular: false,
     demoVideo: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls, and Mira whispers, 'They're close—every squirrel just went silent,' while Rafi scans the ferns and says, 'Hunters don't chase animals this early unless they're hiding something.' A deer bolts across the trail, a hare vanishes into bracken, and Mira spits, 'We're not running for sport.'",
   },
 ];
 
@@ -108,8 +111,8 @@ export function Pricing() {
 
               {/* Demo Video */}
               <Card variant="glass" className="overflow-hidden">
-                <div className="p-3">
-                  <p className="text-xs text-muted-foreground mb-2 text-center font-medium">
+                <div className="p-3 space-y-3">
+                  <p className="text-xs text-muted-foreground text-center font-medium">
                     {plan.name} Quality Demo
                   </p>
                   <AspectRatio ratio={16 / 9} className="rounded-lg overflow-hidden bg-secondary/50">
@@ -122,6 +125,12 @@ export function Pricing() {
                       poster=""
                     />
                   </AspectRatio>
+                  <div className="pt-2 border-t border-border/50">
+                    <p className="text-[10px] text-muted-foreground/70 font-medium mb-1">Prompt:</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-4">
+                      {plan.demoPrompt}
+                    </p>
+                  </div>
                 </div>
               </Card>
             </div>
