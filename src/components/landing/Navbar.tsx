@@ -94,7 +94,7 @@ export function Navbar() {
                 <NavigationMenuTrigger className="bg-transparent text-sm text-muted-foreground hover:text-foreground data-[state=open]:text-foreground">
                   Features
                 </NavigationMenuTrigger>
-                <NavigationMenuContent>
+                <NavigationMenuContent className="absolute left-1/2 -translate-x-1/2">
                   <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] bg-popover border border-border rounded-md shadow-lg">
                     {features.map((feature) => (
                       <ListItem
