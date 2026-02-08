@@ -37,7 +37,7 @@ export default function Subscription() {
       id: "basic",
       name: "Basic",
       price: "$176",
-      period: "/month",
+      period: "",
       description: "30 videos per month",
       features: [
         "30 Fast renders per month",
@@ -52,7 +52,7 @@ export default function Subscription() {
       id: "pro",
       name: "Pro",
       price: "$495",
-      period: "/month",
+      period: "",
       description: "30 quality videos per month",
       features: [
         "30 Quality renders per month",
@@ -69,7 +69,7 @@ export default function Subscription() {
       id: "elite",
       name: "Elite",
       price: "$505",
-      period: "/month",
+      period: "",
       description: "Ultimate power for studios",
       features: [
         "Unlimited Fast Renders (Veo Fast)",
