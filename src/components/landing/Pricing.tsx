@@ -127,7 +127,7 @@ export function Pricing() {
                   </AspectRatio>
                   <div className="pt-2 border-t border-border/50">
                     <p className="text-[10px] text-muted-foreground/70 font-medium mb-1">Prompt:</p>
-                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-4">
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                       {plan.demoPrompt}
                     </p>
                   </div>
