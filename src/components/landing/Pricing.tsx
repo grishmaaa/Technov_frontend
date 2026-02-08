@@ -17,7 +17,7 @@ const plans = [
     ],
     cta: "Start Basic",
     popular: false,
-    demoVideo: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    demoVideo: "/base.mp4",
     demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway. He finds a glowing blue data chip in a puddle. He picks it up and says, 'This shouldn't exist.' A holographic woman flickers into existence behind him.",
   },
   {
@@ -32,7 +32,7 @@ const plans = [
     ],
     cta: "Go Pro",
     popular: true,
-    demoVideo: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    demoVideo: "/pro.mp4",
     demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light, then slowly zooms out to reveal wide green agricultural fields laid like patchwork below, the mountain standing steady behind them like a guardian. Down in the fields sits a small clay-and-tile house with a mango tree and a low fence, and a family starts their day with unhurried rhythm—mother sweeping the courtyard, father rinsing his face at the hand pump, and the children laughing as they chase a stubborn hen that's stolen a grain of rice.",
   },
   {
@@ -113,11 +113,11 @@ export function Pricing() {
         </div>
 
         {/* Demo Videos Row - Aligned */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 max-w-6xl mx-auto mt-4 md:mt-6">
+        <div id="demo" className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 max-w-6xl mx-auto mt-4 md:mt-6">
           {plans.map((plan, index) => (
-            <Card 
-              key={`${plan.name}-demo`} 
-              variant="glass" 
+            <Card
+              key={`${plan.name}-demo`}
+              variant="glass"
               className={`overflow-hidden ${plan.popular ? "order-first md:order-none" : ""}`}
             >
               <div className="p-3 space-y-2 md:space-y-3">
