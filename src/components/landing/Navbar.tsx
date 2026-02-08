@@ -69,7 +69,7 @@ const ListItem = ({ className, title, children, icon: Icon }: ListItemProps) => 
           <Icon className="h-4 w-4 text-primary transition-transform duration-200 group-hover:scale-110" />
           <div className="text-sm font-medium leading-none">{title}</div>
         </div>
-        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground mt-2 transition-colors duration-200 group-hover:text-muted-foreground/80">
+        <p className="text-sm leading-snug text-muted-foreground mt-2 transition-colors duration-200 group-hover:text-muted-foreground/80">
           {children}
         </p>
       </div>
