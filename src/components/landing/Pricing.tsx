@@ -8,7 +8,7 @@ const plans = [
   {
     name: "Basic",
     price: "$176",
-    period: "/month",
+    period: "",
     description: "Perfect for creators getting started",
     features: [
       "240 total seconds/credits",
@@ -23,7 +23,7 @@ const plans = [
   {
     name: "Pro",
     price: "$495",
-    period: "/month",
+    period: "",
     description: "For serious creators and professionals",
     features: [
       "900 total seconds/credits",
@@ -38,7 +38,7 @@ const plans = [
   {
     name: "Elite",
     price: "$505",
-    period: "/month",
+    period: "",
     description: "Ultimate power for studios",
     features: [
       "1800 total seconds/credits",
