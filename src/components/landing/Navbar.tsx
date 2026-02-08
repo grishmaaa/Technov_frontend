@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
-import { Menu, X, Sparkles, Film, User, DraftingCompass } from "lucide-react";
+import { Menu, X, Sparkles, Film, User, DraftingCompass, Image } from "lucide-react";
 import {
   NavigationMenu,
   NavigationMenuList,
@@ -36,6 +36,12 @@ const features = [
     title: "Production-Grade Prompts",
     description:
       "We use a 3-stage prompt engineering pipeline to ensure every shot is cinematic, consistent, and high-quality.",
+  },
+  {
+    icon: Image,
+    title: "Flexible Image Options",
+    description:
+      "Not satisfied? Regenerate images instantly, upload your custom character in 9:16 format, or keep the AI-generated original.",
   },
 ];
 
