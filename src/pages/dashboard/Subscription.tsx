@@ -295,7 +295,7 @@ export default function Subscription() {
       <Card variant="glass" className="animate-fade-in" style={{ animationDelay: "0.3s" }}>
         <CardHeader>
           <CardTitle className="text-lg">💳 Secure Payment</CardTitle>
-          <CardDescription>Powered by Stripe - World's leading payment infrastructure</CardDescription>
+          <CardDescription>Powered by Razorpay - Secure payment infrastructure</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-2 text-sm text-muted-foreground">
