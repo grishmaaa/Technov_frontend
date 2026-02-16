@@ -9,6 +9,7 @@ import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
+import { identifyUser, trackEvent } from "@/lib/posthog";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -56,6 +57,17 @@ export default function Login() {
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
       localStorage.setItem('user', JSON.stringify(user));
+
+      // Track login event and identify user in PostHog
+      identifyUser(user.id, {
+        email: user.email,
+        name: user.name,
+        plan: user.plan,
+        credits: user.credits,
+      });
+      trackEvent('user_logged_in', {
+        method: 'email',
+      });
 
       toast({
         title: "Welcome back!",

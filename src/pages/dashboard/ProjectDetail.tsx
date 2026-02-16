@@ -10,6 +10,7 @@ import { PipelineProgress } from "@/components/pipeline/PipelineProgress";
 import { api } from "@/lib/api";
 import { useSocket } from "@/contexts/SocketContext";
 import { useQueryClient } from "@tanstack/react-query";
+import { trackEvent } from "@/lib/posthog";
 import {
   ChevronLeft,
   Download,
@@ -61,6 +62,9 @@ export default function ProjectDetail() {
         status: 'completed',
         renderProgress: 100
       }));
+      trackEvent('video_generation_completed', {
+        project_id: id,
+      });
       toast({ title: "Render Complete", description: "Your final video is ready!" });
     };
 
@@ -99,6 +103,10 @@ export default function ProjectDetail() {
       // This is more reliable on mobile browsers (Chrome, Safari)
       window.location.href = res.data.url;
 
+      trackEvent('video_downloaded', {
+        project_id: id,
+      });
+
       toast({ title: "Download started!" });
     } catch (error) {
       console.error("Download failed", error);
@@ -125,6 +133,10 @@ export default function ProjectDetail() {
           title: project.title,
           url: shareUrl,
         });
+        trackEvent('video_shared', {
+          project_id: project.id,
+          method: 'native_share',
+        });
       } else {
         throw new Error("Use clipboard fallback");
       }
@@ -132,6 +144,10 @@ export default function ProjectDetail() {
       // Fallback to clipboard for desktop or if share cancelled
       try {
         await navigator.clipboard.writeText(shareUrl);
+        trackEvent('video_shared', {
+          project_id: project.id,
+          method: 'clipboard',
+        });
         toast({
           title: "Link copied to clipboard!",
           description: "Anyone with this link can watch your film."

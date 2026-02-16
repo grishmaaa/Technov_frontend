@@ -19,6 +19,7 @@ import { ArrowLeft, Sparkles, GripVertical, Trash2, Check, Loader2, Clock, Alert
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/posthog";
 
 type Step = "story" | "scenes" | "assets" | "rendering";
 
@@ -169,6 +170,22 @@ export default function CreateFilm() {
       setScenes(mappedScenes);
       setCurrentStep("scenes");
       await api.post(`/projects/${project.id}/review/start`);
+
+      trackEvent('project_created', {
+        project_id: project.id,
+        scene_count: mappedScenes.length,
+        quality,
+        length,
+        aspect_ratio: aspectRatio,
+        production_style: productionStyle,
+        artistic_atmosphere: artisticAtmosphere,
+        content_focus: contentFocus,
+        visual_mood: visualMood,
+        audio_mode: audioMode,
+        text_mode: textMode,
+        plan: userPlan,
+      });
+
       toast({
         title: "Scenes generated",
         description: `${mappedScenes.length} scenes created from your story.`,
@@ -192,6 +209,13 @@ export default function CreateFilm() {
         if (pollingIntervalRef.current) {
           clearInterval(pollingIntervalRef.current);
         }
+
+        trackEvent('video_generation_completed', {
+          project_id: id,
+          quality,
+          length,
+        });
+
         toast({
           title: "Rendering complete!",
           description: "Your film is ready to view.",
@@ -234,6 +258,15 @@ export default function CreateFilm() {
 
       await api.post(`/projects/${projectId}/generate`, buildGenerationPayload());
       setCurrentStep("rendering");
+
+      trackEvent('video_generation_started', {
+        project_id: projectId,
+        scene_count: scenes.length,
+        quality,
+        length,
+        aspect_ratio: aspectRatio,
+        plan: userPlan,
+      });
 
       // 3. Start polling for render status
       setRenderProgress(10); // Initial progress

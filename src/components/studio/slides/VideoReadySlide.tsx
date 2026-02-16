@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/posthog";
 
 import { useRef, useEffect } from "react";
 import Hls from "hls.js";
@@ -109,6 +110,7 @@ export function VideoReadySlide({ videoUrl, projectId, isActive }: VideoReadySli
       toast({ title: "Preparing download..." });
       const res = await api.get(`/projects/${projectId}/links?action=download`);
       window.location.href = res.data.url;
+      trackEvent('video_downloaded', { project_id: projectId });
       toast({ title: "Download started!" });
     } catch (error) {
       toast({
@@ -126,8 +128,10 @@ export function VideoReadySlide({ videoUrl, projectId, isActive }: VideoReadySli
     try {
       if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         await navigator.share({ title: "My AI Film", url: shareUrl });
+        trackEvent('video_shared', { project_id: projectId, method: 'native_share' });
       } else {
         await navigator.clipboard.writeText(shareUrl);
+        trackEvent('video_shared', { project_id: projectId, method: 'clipboard' });
         toast({
           title: "Link copied!",
           description: "Share your masterpiece with the world.",

@@ -5,27 +5,79 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- TODO: Set the document title to the name of your application -->
+
   <title>TechNovAI - AI-Powered Video Creation</title>
-  <meta name="description" content="Lovable Generated Project" />
-  <meta name="author" content="Lovable" />
+  <meta name="description" content="TechNovAI turns your ideas into professional AI-generated videos. Create stunning cinematic content from simple text prompts." />
+  <meta name="author" content="TechNovAI" />
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://technov.ai/" />
+  <meta property="og:title" content="TechNovAI — AI-Powered Video Creation" />
+  <meta property="og:description" content="Create stunning AI-generated videos in minutes. Professional-quality cinematic content from text prompts." />
+  <meta property="og:image" content="https://technov.ai/og-image.png" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TechNovAI — AI-Powered Video Creation" />
+  <meta name="twitter:description" content="Create stunning AI-generated videos in minutes. Professional-quality cinematic content from text prompts." />
+  <meta name="twitter:image" content="https://technov.ai/og-image.png" />
+
+  <!-- Razorpay -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
-  <!-- TODO: Update og:title to match your application name -->
-  <meta property="og:title" content="Lovable App" />
-  <meta property="og:description" content="Lovable Generated Project" />
-  <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+  <!-- Google Analytics 4 -->
+  <script>
+    window.__GA_ID = '%VITE_GA_MEASUREMENT_ID%';
+  </script>
+  <script async id="ga4-script"></script>
+  <script>
+    (function() {
+      // Read from Vite-injected env or meta tag
+      var id = window.__GA_ID;
+      // Vite replaces %ENV_VAR% only in .html — check if it was replaced
+      if (!id || id.indexOf('VITE_GA') !== -1) return;
 
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:site" content="@Lovable" />
-  <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+      // Dynamically set the gtag.js source
+      document.getElementById('ga4-script').src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', id, {
+        send_page_view: true
+      });
+
+      // Expose gtag globally for SPA route tracking
+      window.gtag = gtag;
+    })();
+  </script>
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TechNovAI",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web",
+    "description": "AI-powered video creation platform. Create stunning cinematic videos from text prompts.",
+    "url": "https://technov.ai",
+    "offers": {
+      "@type": "AggregateOffer",
+      "lowPrice": "176",
+      "highPrice": "505",
+      "priceCurrency": "USD",
+      "offerCount": "3"
+    }
+  }
+  </script>
 </head>
 
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
-  
+
   <!--Start of Tawk.to Script-->
   <script type="text/javascript">
     var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();

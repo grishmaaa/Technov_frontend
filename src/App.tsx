@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SocketProvider } from "@/contexts/SocketContext";
+import { useGAPageTracking } from "@/hooks/useGAPageTracking";
 
 // Pages
 import Landing from "./pages/Landing";
@@ -32,6 +33,11 @@ import Changelog from "./pages/Changelog";
 
 const queryClient = new QueryClient();
 
+function GAPageTracker() {
+  useGAPageTracking();
+  return null;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <SocketProvider>
@@ -40,6 +46,7 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <GAPageTracker />
             <Routes>
               {/* Public routes */}
               <Route path="/" element={<Landing />} />

@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import { eventBus, EVENTS } from "@/lib/events";
+import { trackEvent } from "@/lib/posthog";
+import { trackGA4Event } from "@/lib/gtag";
 
 export default function Subscription() {
   const [currentPlan, setCurrentPlan] = useState<string>("basic");
@@ -126,6 +128,12 @@ export default function Subscription() {
         throw new Error("Failed to receive order ID");
       }
 
+      trackEvent('payment_initiated', {
+        plan: planId,
+        amount: data.amount,
+        currency: data.currency,
+      });
+
       // 2. Open Razorpay Checkout
       const options = {
         key: data.keyId,
@@ -142,10 +150,25 @@ export default function Subscription() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature
             });
+            trackEvent('payment_completed', {
+              plan: planId,
+              amount: data.amount,
+              currency: data.currency,
+            });
+            trackGA4Event('purchase', {
+              transaction_id: response.razorpay_payment_id,
+              value: data.amount / 100,
+              currency: data.currency || 'INR',
+              items: [{ item_name: data.planName, price: data.amount / 100 }],
+            });
             toast({ title: "Success!", description: "Plan upgraded successfully." });
             window.location.reload();
           } catch (verifyError) {
             console.error("Verification failed", verifyError);
+            trackEvent('payment_failed', {
+              plan: planId,
+              reason: 'verification_failed',
+            });
             toast({ variant: "destructive", title: "Verification Failed", description: "Payment succeeded but verification failed. Contact support." });
           }
         },

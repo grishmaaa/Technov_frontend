@@ -9,6 +9,8 @@ import { Logo } from "@/components/Logo";
 import { Eye, EyeOff, Loader2, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
+import { trackEvent } from "@/lib/posthog";
+import { trackGA4Event } from "@/lib/gtag";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -47,6 +49,10 @@ export default function Signup() {
 
       // Store email in localStorage for the pending verification page
       localStorage.setItem('pendingVerificationEmail', email);
+
+      // Track signup event
+      trackEvent('user_signed_up', { method: 'email' });
+      trackGA4Event('sign_up', { method: 'email' });
 
       toast({
         title: "Account created!",

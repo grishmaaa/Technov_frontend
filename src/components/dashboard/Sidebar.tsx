@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { api } from "@/lib/api";
 import { eventBus, EVENTS } from "@/lib/events";
+import { trackEvent, resetPostHog } from "@/lib/posthog";
 
 const navItems = [
   { icon: PlusCircle, label: "New Project", href: "/dashboard/create" },
@@ -112,17 +113,13 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
             collapsed && "justify-center px-0"
           )}
           onClick={async () => {
-            // In Phase 3 we will move this to a hook
             try {
-              // Using relative path for proxy
-              await api.post('/auth/logout'); // Corrected logout endpoint if exists, else keep fetch
-              localStorage.removeItem('user');
-              localStorage.removeItem('accessToken');
-              localStorage.removeItem('refreshToken');
-              window.location.href = '/login';
+              await api.post('/auth/logout');
             } catch (e) {
               console.error("Logout failed", e);
-              // Force logout anyway
+            } finally {
+              trackEvent('user_logged_out');
+              resetPostHog();
               localStorage.removeItem('user');
               localStorage.removeItem('accessToken');
               localStorage.removeItem('refreshToken');
