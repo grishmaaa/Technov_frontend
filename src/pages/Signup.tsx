@@ -51,16 +51,22 @@ export default function Signup() {
       localStorage.setItem('pendingVerificationEmail', email);
 
       // Track signup event
-      trackEvent('user_signed_up', { method: 'email' });
-      trackGA4Event('sign_up', { method: 'email' });
+      // Auto-login (TEMPORARY: verification bypassed)
+      const { accessToken, refreshToken, user } = registerResponse.data;
+
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      if (user) {
+        localStorage.setItem('user', JSON.stringify(user));
+      }
 
       toast({
         title: "Account created!",
-        description: "Please check your email to verify your account.",
+        description: "Welcome to TechNovAI! 🎬",
       });
 
-      // Redirect to verification pending page
-      navigate("/verify-email");
+      // Redirect directly to dashboard
+      navigate("/dashboard");
     } catch (error: any) {
       toast({
         title: "Registration failed",
