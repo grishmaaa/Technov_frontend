@@ -32,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
         <p>We've been notified and are working on a fix.</p>
         <details style={{ marginTop: "20px", textAlign: "left" }}>
           <summary>Error details</summary>
-          <pre style={{ overflow: "auto" }}>{error.message}</pre>
+          <pre style={{ overflow: "auto" }}>{(error as Error)?.message}</pre>
         </details>
         <button onClick={() => window.location.reload()}>Reload Page</button>
       </div>
