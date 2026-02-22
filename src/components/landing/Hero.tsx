@@ -52,7 +52,7 @@ export function Hero() {
           {/* Stats */}
           <div className="grid grid-cols-2 gap-6 md:gap-8 mt-16 md:mt-20 pt-8 md:pt-10 border-t border-border animate-fade-in" style={{ animationDelay: "0.5s" }}>
             {[
-              { value: "2min", label: "Average Render Time" },
+              { value: "15min", label: "Average Render Time" },
               { value: "4.9★", label: "Creator Rating" },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
