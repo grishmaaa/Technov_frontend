@@ -22,12 +22,13 @@ export function Logo({ size = "md", showText = true }: LogoProps) {
   return (
     <Link to="/" className="flex items-center gap-2 group">
       <div className="relative">
-        <Clapperboard className={`${iconSizes[size]} text-primary transition-transform duration-300 group-hover:scale-110`} />
-        <div className="absolute inset-0 bg-primary/20 blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <Clapperboard className={`${iconSizes[size]} text-purple-400 transition-transform duration-300 group-hover:scale-110`} />
+        {/* Subtle purple blur behind icon on hover */}
+        <div className="absolute inset-0 bg-purple-500/30 blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </div>
       {showText && (
         <span className={`font-display font-bold ${textSizes[size]} tracking-tight`}>
-          TechNov<span className="text-primary">AI</span>
+          TechNov<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-600">AI</span>
         </span>
       )}
     </Link>

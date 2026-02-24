@@ -62,16 +62,16 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, onUpload,
       <div className="h-full flex flex-col items-center justify-center text-center px-4">
         {/* Empty State Logic (Same as before) */}
         <div className="relative mb-10">
-          <div className="w-36 h-36 rounded-3xl glass-card flex items-center justify-center animate-float">
-            <Users className="h-16 w-16 text-accent" />
+          <div className="w-36 h-36 rounded-3xl border border-border/30 bg-secondary/10 flex items-center justify-center animate-float shadow-2xl backdrop-blur-sm">
+            <Users className="h-16 w-16 text-foreground/80" />
           </div>
-          <div className="absolute inset-0 rounded-3xl bg-accent/20 blur-2xl -z-10 animate-pulse-slow" />
+          <div className="absolute inset-0 rounded-3xl bg-primary/10 blur-3xl -z-10 animate-pulse-slow" />
         </div>
         <h2 className="text-4xl md:text-5xl font-display font-bold mb-4">
-          <span className="text-gradient">Pure</span>
-          <span className="text-foreground/80"> Visuals</span>
+          <span className="text-foreground">Pure</span>
+          <span className="text-muted-foreground"> Visuals</span>
         </h2>
-        <p className="text-muted-foreground max-w-md text-lg leading-relaxed">
+        <p className="text-muted-foreground max-w-md text-lg leading-relaxed font-light">
           No characters detected. Cinematic environment focus.
         </p>
       </div>
@@ -94,12 +94,12 @@ export function CharactersSlide({ characters, onApprove, onRegenerate, onUpload,
       {/* Header */}
       <div className="mb-6 lg:mb-8 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl glass-card flex items-center justify-center glow-subtle">
-            <Users className="h-6 w-6 text-accent" />
+          <div className="w-12 h-12 rounded-2xl border border-border/30 bg-secondary/20 flex items-center justify-center shadow-sm backdrop-blur-sm">
+            <Users className="h-6 w-6 text-foreground/90" />
           </div>
           <div>
-            <h2 className="text-2xl lg:text-3xl font-display font-bold">
-              <span className="text-gradient">Character</span> Gallery
+            <h2 className="text-2xl lg:text-3xl font-display font-bold text-foreground">
+              Character Gallery
             </h2>
             <p className="text-sm text-muted-foreground">
               Define the Look. {approvedCount}/{characters.length} locked.

@@ -1,8 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Check, Play } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useRef, useState } from "react";
 
 const plans = [
   {
@@ -18,7 +17,7 @@ const plans = [
     cta: "Start Basic",
     popular: false,
     demoVideo: "/base.mp4",
-    demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway. He finds a glowing blue data chip in a puddle. He picks it up and says, 'This shouldn't exist.' A holographic woman flickers into existence behind him.",
+    demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway...",
   },
   {
     name: "Pro",
@@ -33,7 +32,7 @@ const plans = [
     cta: "Go Pro",
     popular: true,
     demoVideo: "/pro.mp4",
-    demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light, then slowly zooms out to reveal wide green agricultural fields laid like patchwork below, the mountain standing steady behind them like a guardian. Down in the fields sits a small clay-and-tile house with a mango tree and a low fence, and a family starts their day with unhurried rhythm—mother sweeping the courtyard, father rinsing his face at the hand pump, and the children laughing as they chase a stubborn hen that's stolen a grain of rice.",
+    demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light...",
   },
   {
     name: "Elite",
@@ -48,100 +47,149 @@ const plans = [
     cta: "Go Elite",
     popular: false,
     demoVideo: "/elite.mp4",
-    demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls, and Mira whispers, 'They're close—every squirrel just went silent,' while Rafi scans the ferns and says, 'Hunters don't chase animals this early unless they're hiding something.' A deer bolts across the trail, a hare vanishes into bracken, and Mira spits, 'We're not running for sport.'",
+    demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls...",
   },
 ];
 
+function BenchmarkCard({ plan }: { plan: typeof plans[0] }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [transform, setTransform] = useState("perspective(1200px) rotateX(0deg) rotateY(0deg)");
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const rotateY = ((x / rect.width) - 0.5) * 12;
+    const rotateX = ((y / rect.height) - 0.5) * -12;
+
+    setTransform(`perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`);
+  };
+
+  const handleMouseEnter = () => {
+    if (videoRef.current) {
+      videoRef.current.play().catch(() => { });
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setTransform("perspective(1200px) rotateX(0deg) rotateY(0deg)");
+    if (videoRef.current) {
+      videoRef.current.pause();
+    }
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      style={{ transform, transition: transform.includes("scale3d") ? 'transform 0.1s ease-out' : 'transform 0.5s ease-out', transformStyle: "preserve-3d" }}
+      className="group relative overflow-hidden rounded-2xl bg-secondary/10 border border-white/5 shadow-xl hover:shadow-[0_20px_40px_rgba(0,0,0,0.5)] hover:border-white/10"
+    >
+      <div className="aspect-video relative overflow-hidden bg-background">
+        <video
+          ref={videoRef}
+          src={plan.demoVideo}
+          className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity duration-500 scale-100 group-hover:scale-105"
+          loop
+          muted
+          playsInline
+        />
+        {/* Play Icon overlay that hides on hover */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none group-hover:opacity-0 transition-opacity duration-300">
+          <div className="w-14 h-14 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-lg">
+            <Play className="h-6 w-6 text-white/90 ml-1" />
+          </div>
+        </div>
+      </div>
+      <div className="p-5 relative z-10 bg-gradient-to-t from-background via-background/95 to-transparent h-full" style={{ transform: "translateZ(30px)" }}>
+        <div className="flex items-center justify-between mb-3 border-b border-white/5 pb-3">
+          <div className="text-xs font-mono text-white/80 bg-white/10 px-2 py-0.5 rounded backdrop-blur-sm shadow-sm border border-white/5">
+            {plan.name} Tier
+          </div>
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground font-light line-clamp-3 group-hover:line-clamp-none transition-all duration-300 drop-shadow-sm">
+          <span className="text-white/40 mr-1">PROMPT:</span>
+          {plan.demoPrompt}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function Pricing() {
   return (
-    <section id="pricing" className="py-12 md:py-24 relative">
+    <section id="pricing" className="py-24 relative bg-background overflow-hidden">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+
       <div className="container px-4 md:px-6 mx-auto">
-        <div className="text-center mb-8 md:mb-16">
-          <h2 className="text-2xl md:text-4xl font-display font-bold mb-3 md:mb-4">
-            Simple, Transparent Pricing
+        <div className="text-center mb-16">
+          <h2 className="text-4xl md:text-5xl font-display font-medium mb-4 tracking-tight">
+            Transparent Pricing. <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-600">No Subscriptions.</span>
           </h2>
-          <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">
-            Choose the plan that fits your creative needs
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto font-light">
+            Pay once. Generate forever.
           </p>
         </div>
 
         {/* Pricing Cards Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
           {plans.map((plan, index) => (
-            <Card
+            <div
               key={plan.name}
-              variant={plan.popular ? "glow" : "default"}
-              className={`relative flex flex-col ${plan.popular ? "border-primary/50 order-first md:order-none" : ""}`}
+              className={`relative flex flex-col p-8 rounded-3xl transition-all duration-700 hover:-translate-y-1 ${plan.popular
+                ? "bg-secondary/40 border border-white/10 shadow-2xl"
+                : "bg-secondary/10 border border-border/40 hover:bg-secondary/20"
+                }`}
             >
               {plan.popular && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="px-3 py-1 bg-primary text-primary-foreground text-xs font-semibold rounded-full">
+                  <div className="px-3 py-1 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white text-xs font-semibold rounded-full shadow-[0_0_15px_rgba(168,85,247,0.4)]">
                     Most Popular
-                  </span>
+                  </div>
                 </div>
               )}
-              <CardHeader className="text-center pb-2 pt-6 md:pt-6">
-                <CardTitle className="text-xl md:text-2xl">{plan.name}</CardTitle>
-                <CardDescription className="text-xs md:text-sm">{plan.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="text-center pt-3 md:pt-4 pb-4 md:pb-6 flex-1">
-                <div className="mb-4 md:mb-6">
-                  <span className="text-3xl md:text-4xl font-display font-bold">{plan.price}</span>
-                  <span className="text-muted-foreground text-sm">{plan.period}</span>
+
+              <div className="mb-8">
+                <h3 className="text-xl font-medium text-foreground">{plan.name}</h3>
+                <p className="text-sm text-muted-foreground mt-2 font-light">{plan.description}</p>
+                <div className="mt-6 flex items-baseline gap-1">
+                  <span className="text-5xl font-display font-medium tracking-tight">{plan.price}</span>
                 </div>
-                <ul className="space-y-2 text-left">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                      <span className="text-xs md:text-sm text-muted-foreground">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-              <CardFooter className="mt-auto pb-4 md:pb-6">
-                <Button
-                  variant={plan.popular ? "hero" : "outline"}
-                  size="lg"
-                  className="w-full text-sm md:text-base"
-                  asChild
-                >
-                  <Link to="/signup">{plan.cta}</Link>
-                </Button>
-              </CardFooter>
-            </Card>
+              </div>
+
+              <ul className="space-y-4 text-left flex-1 mb-10">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-center gap-3">
+                    <Check className="h-4 w-4 text-purple-400 shrink-0 opacity-80" />
+                    <span className="text-sm text-muted-foreground">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Button
+                variant={plan.popular ? "default" : "outline"}
+                size="lg"
+                className={`w-full rounded-full transition-all ${plan.popular ? "bg-white text-black hover:bg-neutral-200 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]" : "bg-transparent border-white/10 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300"}`}
+                asChild
+              >
+                <Link to="/signup">{plan.cta}</Link>
+              </Button>
+            </div>
           ))}
         </div>
 
-        {/* Demo Videos Row - Aligned */}
-        <div id="demo" className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 max-w-6xl mx-auto mt-4 md:mt-6">
-          {plans.map((plan, index) => (
-            <Card
-              key={`${plan.name}-demo`}
-              variant="glass"
-              className={`overflow-hidden ${plan.popular ? "order-first md:order-none" : ""}`}
-            >
-              <div className="p-3 space-y-2 md:space-y-3">
-                <p className="text-xs text-muted-foreground text-center font-medium">
-                  {plan.name} Quality Demo
-                </p>
-                <AspectRatio ratio={16 / 9} className="rounded-lg overflow-hidden bg-secondary/50">
-                  <video
-                    src={plan.demoVideo}
-                    className="w-full h-full object-cover"
-                    controls
-                    muted
-                    playsInline
-                    poster=""
-                  />
-                </AspectRatio>
-                <div className="pt-2 border-t border-border/50">
-                  <p className="text-[10px] text-muted-foreground/70 font-medium mb-1">Prompt:</p>
-                  <p className="text-[11px] md:text-xs text-muted-foreground leading-relaxed">
-                    {plan.demoPrompt}
-                  </p>
-                </div>
-              </div>
-            </Card>
+        {/* Demo Videos Row - Sleek & Interactive */}
+        <div className="mt-16 text-center mb-8">
+          <p className="text-sm uppercase tracking-widest text-muted-foreground font-medium">Quality Benchmarks</p>
+        </div>
+        <div id="demo" className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto" style={{ perspective: "1000px" }}>
+          {plans.map((plan) => (
+            <BenchmarkCard key={`${plan.name}-demo`} plan={plan} />
           ))}
         </div>
       </div>

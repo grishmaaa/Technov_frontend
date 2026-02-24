@@ -50,9 +50,12 @@ export default function Signup() {
       // Store email in localStorage for the pending verification page
       localStorage.setItem('pendingVerificationEmail', email);
 
-      // Track signup event
       // Auto-login (TEMPORARY: verification bypassed)
       const { accessToken, refreshToken, user } = registerResponse.data;
+
+      // Track signup events
+      trackEvent('user_signed_up', { method: 'email' });
+      trackGA4Event('sign_up', { method: 'email' });
 
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
