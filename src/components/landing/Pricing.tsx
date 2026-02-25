@@ -17,7 +17,7 @@ const plans = [
     cta: "Start Basic",
     popular: false,
     demoVideo: "/base.mp4",
-    demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway...",
+    demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway. He finds a glowing blue data chip in a puddle. He picks it up and says, 'This shouldn't exist.' A holographic woman flickers into existence behind him.",
   },
   {
     name: "Pro",
@@ -32,7 +32,7 @@ const plans = [
     cta: "Go Pro",
     popular: true,
     demoVideo: "/pro.mp4",
-    demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light...",
+    demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light, then slowly zooms out to reveal wide green agricultural fields laid like patchwork below, the mountain standing steady behind them like a guardian. Down in the fields sits a small clay-and-tile house with a mango tree and a low fence, and a family starts their day with unhurried rhythm—mother sweeping the courtyard, father rinsing his face at the hand pump, and the children laughing as they chase a stubborn hen that's stolen a grain of rice.",
   },
   {
     name: "Elite",
@@ -47,7 +47,7 @@ const plans = [
     cta: "Go Elite",
     popular: false,
     demoVideo: "/elite.mp4",
-    demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls...",
+    demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls, and Mira whispers, 'They're close—every squirrel just went silent,' while Rafi scans the ferns and says, 'Hunters don't chase animals this early unless they're hiding something.' A deer bolts across the trail, a hare vanishes into bracken, and Mira spits, 'We're not running for sport.",
   },
 ];
 
@@ -112,7 +112,7 @@ function BenchmarkCard({ plan }: { plan: typeof plans[0] }) {
             {plan.name} Tier
           </div>
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground font-light line-clamp-3 group-hover:line-clamp-none transition-all duration-300 drop-shadow-sm">
+        <p className="text-[11px] leading-relaxed text-muted-foreground font-light transition-all duration-300 drop-shadow-sm">
           <span className="text-white/40 mr-1">PROMPT:</span>
           {plan.demoPrompt}
         </p>

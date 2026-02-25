@@ -25,5 +25,6 @@ class EventBus {
 
 export const eventBus = new EventBus();
 export const EVENTS = {
-    CREDITS_UPDATED: 'CREDITS_UPDATED'
+    CREDITS_UPDATED: 'CREDITS_UPDATED',
+    OPEN_FEATURES_MENU: 'OPEN_FEATURES_MENU'
 };

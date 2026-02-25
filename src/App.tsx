@@ -3,7 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import { SocketProvider } from "@/contexts/SocketContext";
 import { useGAPageTracking } from "@/hooks/useGAPageTracking";
 
@@ -38,6 +39,23 @@ function GAPageTracker() {
   return null;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    // Scroll to top instantly when route changes
+    document.documentElement.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant" as any
+    });
+    // Fallback for older browsers
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <SocketProvider>
@@ -46,6 +64,7 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <ScrollToTop />
             <GAPageTracker />
             <Routes>
               {/* Public routes */}

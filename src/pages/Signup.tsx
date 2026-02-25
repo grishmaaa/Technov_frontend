@@ -59,6 +59,7 @@ export default function Signup() {
 
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
+      localStorage.setItem('hasAccount', 'true');
       if (user) {
         localStorage.setItem('user', JSON.stringify(user));
       }

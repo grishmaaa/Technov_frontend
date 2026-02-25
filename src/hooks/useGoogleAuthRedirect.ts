@@ -29,6 +29,7 @@ export function useGoogleAuthRedirect() {
       // Store tokens
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
+      localStorage.setItem('hasAccount', 'true');
 
       // Identify user in PostHog after Google auth
       api.get('/auth/me').then((res) => {

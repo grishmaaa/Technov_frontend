@@ -23,7 +23,7 @@ export default function Login() {
 
   const handleResendVerification = async () => {
     if (!unverifiedEmail) return;
-    
+
     setIsResending(true);
     try {
       await api.post('/auth/resend-verification', { email: unverifiedEmail });
@@ -57,6 +57,7 @@ export default function Login() {
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
       localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('hasAccount', 'true');
 
       // Track login event and identify user in PostHog
       identifyUser(user.id, {
@@ -77,7 +78,7 @@ export default function Login() {
       navigate("/dashboard");
     } catch (error: any) {
       console.error(error);
-      
+
       if (error.response?.status === 403 && error.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
         setUnverifiedEmail(email);
       } else {
@@ -118,10 +119,10 @@ export default function Login() {
                   <p className="text-xs text-muted-foreground">
                     Please verify your email before logging in.
                   </p>
-                  <Button 
+                  <Button
                     type="button"
-                    variant="outline" 
-                    size="sm" 
+                    variant="outline"
+                    size="sm"
                     className="w-fit mt-1"
                     onClick={handleResendVerification}
                     disabled={isResending}

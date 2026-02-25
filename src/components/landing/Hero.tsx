@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Play, ArrowRight, Sparkles, Film } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 
 function InteractiveBackground() {
@@ -162,6 +162,19 @@ function InteractiveBackground() {
 }
 
 export function Hero() {
+  const navigate = useNavigate();
+
+  const handleBadgeClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (localStorage.getItem("accessToken")) {
+      navigate("/dashboard");
+    } else if (localStorage.getItem("hasAccount")) {
+      navigate("/login");
+    } else {
+      navigate("/signup");
+    }
+  };
+
   return (
     <section className="relative min-h-[95vh] flex flex-col items-center justify-center pt-32 pb-20 overflow-hidden">
       <InteractiveBackground />
@@ -171,12 +184,14 @@ export function Hero() {
 
       <div className="container relative z-10 px-4 md:px-6 mx-auto flex flex-col items-center text-center">
         {/* Dynamic Badge */}
-        <div className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/40 hover:bg-secondary/70 backdrop-blur-md border border-purple-500/20 transition-all duration-300 cursor-pointer mb-8 animate-fade-in shadow-[0_0_15px_rgba(168,85,247,0.15)] hover:shadow-[0_0_20px_rgba(168,85,247,0.3)]">
-          <Sparkles className="h-3.5 w-3.5 text-purple-400 group-hover:text-fuchsia-400 transition-colors" />
-          <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-            Technov Engine 2.0 is Live
-          </span>
-          <ArrowRight className="h-3 w-3 text-muted-foreground group-hover:text-purple-400 group-hover:translate-x-0.5 transition-all" />
+        <div onClick={handleBadgeClick}>
+          <div className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/40 hover:bg-secondary/70 backdrop-blur-md border border-purple-500/20 transition-all duration-300 cursor-pointer mb-8 animate-fade-in shadow-[0_0_15px_rgba(168,85,247,0.15)] hover:shadow-[0_0_20px_rgba(168,85,247,0.3)]">
+            <Sparkles className="h-3.5 w-3.5 text-purple-400 group-hover:text-fuchsia-400 transition-colors" />
+            <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+              Technov Engine is Live
+            </span>
+            <ArrowRight className="h-3 w-3 text-muted-foreground group-hover:text-purple-400 group-hover:translate-x-0.5 transition-all" />
+          </div>
         </div>
 
         {/* Minimal High-Contrast Headline with Purple Accent */}
@@ -197,8 +212,8 @@ export function Hero() {
         {/* CTAs */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto animate-slide-up" style={{ animationDelay: "0.3s" }}>
           <Button size="xl" asChild className="w-full sm:w-auto rounded-full px-8 py-6 text-base transition-all bg-white text-black hover:bg-neutral-200 shadow-[0_0_20px_rgba(168,85,247,0.2)] hover:shadow-[0_0_30px_rgba(168,85,247,0.4)]">
-            <Link to="/signup">
-              Start Generating
+            <Link to={localStorage.getItem("accessToken") ? "/dashboard" : "/signup"}>
+              {localStorage.getItem("accessToken") ? "Go to Dashboard" : "Start Generating"}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
