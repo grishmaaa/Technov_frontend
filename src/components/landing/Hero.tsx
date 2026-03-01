@@ -205,7 +205,7 @@ export function Hero() {
         </div>
 
         <p className="text-lg sm:text-xl text-muted-foreground/80 max-w-2xl mx-auto mb-10 animate-slide-up font-light shadow-sm" style={{ animationDelay: "0.2s" }}>
-          Production-grade AI generation pipeline.
+          AI generation pipeline.
           Script, storyboard, and generate cinematic scenes with absolute consistency.
         </p>
 
@@ -226,9 +226,9 @@ export function Hero() {
         </div>
 
         {/* Interactive Mock UI Panel (Sleek) */}
-        <div className="w-full max-w-4xl mt-20 animate-slide-up" style={{ animationDelay: "0.5s" }}>
+        {/* <div className="w-full max-w-4xl mt-20 animate-slide-up" style={{ animationDelay: "0.5s" }}>
           <div className="relative group rounded-3xl border border-white/10 bg-black/40 backdrop-blur-xl p-2 pb-0 shadow-2xl transition-all duration-700 hover:border-purple-500/30">
-            {/* Top Bar */}
+            // Top Bar
             <div className="flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-white/5">
               <div className="flex gap-1.5 sm:gap-2 shrink-0">
                 <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-border/80 group-hover:bg-red-500/80 transition-colors" />
@@ -239,7 +239,7 @@ export function Hero() {
                 project_id: neo_tokyo_04
               </div>
             </div>
-            {/* Body inner */}
+            // Body inner
             <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/5">
               <div className="hidden md:flex col-span-1 bg-black/60 p-6 flex-col gap-4">
                 <div className="h-4 w-24 bg-secondary/50 rounded animate-pulse" />
@@ -268,10 +268,10 @@ export function Hero() {
               </div>
             </div>
 
-            {/* Hover Glow Effect via CSS mask on group */}
+            // Hover Glow Effect via CSS mask on group
             <div className="absolute -inset-px rounded-3xl bg-gradient-to-br from-purple-500/20 to-transparent opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-700 blur-[2px]" />
           </div>
-        </div>
+        </div> */}
 
       </div>
     </section>

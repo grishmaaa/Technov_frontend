@@ -132,7 +132,7 @@ export function Pricing() {
             Transparent Pricing. <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-600">No Subscriptions.</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto font-light">
-            Pay once. Generate forever.
+            Pay once. Start generating.
           </p>
         </div>
 

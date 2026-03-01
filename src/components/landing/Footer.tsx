@@ -1,6 +1,36 @@
 import { Logo } from "@/components/Logo";
 import { Link } from "react-router-dom";
 import { eventBus, EVENTS } from "@/lib/events";
+import { useState } from "react";
+
+function ComingSoonLink({ name }: { name: string }) {
+  const [show, setShow] = useState(false);
+
+  return (
+    <span
+      className="relative inline-block cursor-default"
+      onMouseEnter={() => setShow(true)}
+      onMouseLeave={() => setShow(false)}
+      onClick={() => setShow((p) => !p)}
+    >
+      <span className="text-sm text-muted-foreground/80 hover:text-foreground transition-colors font-light cursor-pointer">
+        {name}
+      </span>
+
+      {/* Smooth tooltip */}
+      <span
+        className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1.5 text-[11px] font-medium rounded-lg bg-purple-600/90 text-white backdrop-blur-md shadow-[0_0_15px_rgba(168,85,247,0.3)] border border-purple-400/30 pointer-events-none transition-all duration-300 ${show
+            ? "opacity-100 translate-y-0 scale-100"
+            : "opacity-0 translate-y-1 scale-95"
+          }`}
+      >
+        Coming Soon
+        {/* Arrow */}
+        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-purple-600/90 rotate-45 border-b border-r border-purple-400/30" />
+      </span>
+    </span>
+  );
+}
 
 export function Footer() {
   const isAuth = !!localStorage.getItem("accessToken");
@@ -14,7 +44,7 @@ export function Footer() {
     ],
     Resources: [
       { name: "Changelog", href: "/changelog" },
-      { name: "API Status", href: "#" },
+      { name: "API Status", href: "#", comingSoon: true },
       { name: "Contact Us", href: "mailto:support@technov.ai" },
     ],
     Legal: [
@@ -40,7 +70,9 @@ export function Footer() {
               <ul className="space-y-4">
                 {items.map((item) => (
                   <li key={item.name}>
-                    {item.href.startsWith("#") || item.href.startsWith("mailto") ? (
+                    {"comingSoon" in item && item.comingSoon ? (
+                      <ComingSoonLink name={item.name} />
+                    ) : item.href.startsWith("#") || item.href.startsWith("mailto") ? (
                       <a
                         href={item.href}
                         onClick={(e) => {
