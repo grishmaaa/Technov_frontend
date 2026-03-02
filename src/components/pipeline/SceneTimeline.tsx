@@ -3,11 +3,11 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ShotCard } from "./ShotCard";
 import { Scene } from "@/types/pipeline";
-import { 
-  Clock, 
-  ChevronRight, 
-  CheckCircle2, 
-  Loader2, 
+import {
+  Clock,
+  ChevronRight,
+  CheckCircle2,
+  Loader2,
   AlertCircle,
   Film,
   Play
@@ -23,16 +23,16 @@ interface SceneTimelineProps {
 function getSceneProgress(scene: Scene): number {
   if (scene.status === 'completed') return 100;
   if (scene.status === 'pending') return 0;
-  
+
   const totalShots = scene.shots.length || 1;
   const completedShots = scene.shots.filter(s => s.status === 'completed').length;
   const inProgressShots = scene.shots.filter(s => s.status === 'generating' || s.status === 'selecting').length;
-  
+
   return Math.round(((completedShots + (inProgressShots * 0.5)) / totalShots) * 100);
 }
 
-function SceneCard({ scene, index, onRetryShot }: { 
-  scene: Scene; 
+function SceneCard({ scene, index, onRetryShot }: {
+  scene: Scene;
   index: number;
   onRetryShot?: (shotId: string) => void;
 }) {
@@ -52,12 +52,12 @@ function SceneCard({ scene, index, onRetryShot }: {
     <div className={cn(
       "relative border rounded-xl overflow-hidden transition-all duration-300",
       scene.status === 'failed' ? "border-destructive/50 bg-destructive/5" :
-      scene.status === 'processing' ? "border-primary/50 bg-primary/5" :
-      scene.status === 'completed' ? "border-success/30 bg-success/5" :
-      "border-border/50 bg-card/30"
+        scene.status === 'processing' ? "border-primary/50 bg-primary/5" :
+          scene.status === 'completed' ? "border-success/30 bg-success/5" :
+            "border-border/50 bg-card/30"
     )}>
       {/* Scene header */}
-      <div 
+      <div
         className="flex items-start gap-4 p-4 cursor-pointer hover:bg-muted/10 transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
@@ -66,9 +66,9 @@ function SceneCard({ scene, index, onRetryShot }: {
           <div className={cn(
             "w-10 h-10 rounded-full flex items-center justify-center border-2",
             scene.status === 'completed' ? "border-success bg-success/20" :
-            scene.status === 'processing' ? "border-primary bg-primary/20" :
-            scene.status === 'failed' ? "border-destructive bg-destructive/20" :
-            "border-muted-foreground/30 bg-muted/20"
+              scene.status === 'processing' ? "border-primary bg-primary/20" :
+                scene.status === 'failed' ? "border-destructive bg-destructive/20" :
+                  "border-muted-foreground/30 bg-muted/20"
           )}>
             {statusIcon[scene.status]}
           </div>
@@ -81,20 +81,20 @@ function SceneCard({ scene, index, onRetryShot }: {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <h4 className="font-semibold text-sm">Scene {index + 1}</h4>
-            <Badge 
+            <Badge
               variant={
                 scene.status === 'completed' ? 'completed' :
-                scene.status === 'processing' ? 'rendering' :
-                scene.status === 'failed' ? 'failed' : 'queued'
+                  scene.status === 'processing' ? 'rendering' :
+                    scene.status === 'failed' ? 'failed' : 'queued'
               }
             >
               {scene.status === 'completed' ? 'Complete' :
-               scene.status === 'processing' ? 'Processing' :
-               scene.status === 'failed' ? 'Failed' : 'Queued'}
+                scene.status === 'processing' ? 'Processing' :
+                  scene.status === 'failed' ? 'Failed' : 'Queued'}
             </Badge>
           </div>
-          
-          <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+
+          <p className="text-sm text-muted-foreground mb-2">
             {scene.actionDescription}
           </p>
 
@@ -120,10 +120,10 @@ function SceneCard({ scene, index, onRetryShot }: {
           {/* Progress bar for processing scenes */}
           {scene.status === 'processing' && (
             <div className="mt-3">
-              <Progress 
-                value={progress} 
-                className="h-1.5" 
-                indicatorColor="gradient" 
+              <Progress
+                value={progress}
+                className="h-1.5"
+                indicatorColor="gradient"
               />
             </div>
           )}
@@ -145,9 +145,9 @@ function SceneCard({ scene, index, onRetryShot }: {
             </h5>
             <div className="space-y-2">
               {scene.shots.map((shot) => (
-                <ShotCard 
-                  key={shot.id} 
-                  shot={shot} 
+                <ShotCard
+                  key={shot.id}
+                  shot={shot}
                   sceneIndex={index}
                   onRetry={onRetryShot ? () => onRetryShot(shot.id) : undefined}
                 />
@@ -165,13 +165,13 @@ export function SceneTimeline({ scenes, onRetryShot }: SceneTimelineProps) {
     <div className="relative">
       {/* Vertical timeline line */}
       <div className="absolute left-[38px] top-10 bottom-10 w-0.5 bg-gradient-to-b from-primary/50 via-border to-muted/30" />
-      
+
       {/* Scenes */}
       <div className="space-y-4">
         {scenes.map((scene, index) => (
-          <SceneCard 
-            key={scene.id} 
-            scene={scene} 
+          <SceneCard
+            key={scene.id}
+            scene={scene}
             index={index}
             onRetryShot={onRetryShot ? (shotId) => onRetryShot(scene.id, shotId) : undefined}
           />

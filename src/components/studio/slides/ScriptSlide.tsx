@@ -101,7 +101,7 @@ export function ScriptSlide({ scenes, onRegenerateScene, isActive }: ScriptSlide
                     {scene.duration}
                   </Badge>
                 </div>
-                <p className="text-sm text-foreground/80 leading-relaxed line-clamp-2">
+                <p className="text-sm text-foreground/80 leading-relaxed">
                   {scene.description}
                 </p>
               </div>
