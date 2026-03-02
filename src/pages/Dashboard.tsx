@@ -23,12 +23,8 @@ export default function Dashboard() {
         const isAllowed = allowedPaths.some(path => location.pathname.includes(path));
 
         if (plan === 'free' && !isAllowed) {
-          toast({
-            variant: "destructive",
-            title: "Subscription Required",
-            description: "You are on the Free tier. Please upgrade to a plan to start creating."
-          });
-          navigate('/dashboard/subscription');
+          // Allow free users to see the dashboard, block them only when they try to generate
+          // Logic moved to component level (e.g. CreateFilm.tsx)
         }
       } catch (e) {
         console.error("Auth check failed", e);

@@ -135,6 +135,16 @@ export default function CreateFilm() {
   });
 
   const handleGenerateScenes = async () => {
+    if (userPlan === 'free' as any || userPlan === 'base') {
+      toast({
+        variant: "destructive",
+        title: "Subscription Required",
+        description: "You are on the Free tier. Please upgrade to a plan to start creating."
+      });
+      navigate('/dashboard/subscription');
+      return;
+    }
+
     if (wordCount < minWords) {
       setError(`Please enter at least ${minWords} words to generate scenes.`);
       return;
