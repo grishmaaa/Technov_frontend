@@ -44,13 +44,12 @@ export default function CreateFilm() {
   const [audioMode, setAudioMode] = useState<"NO_DIALOGUE" | "DIALOGUE_ONLY" | "MIX">("MIX");
   const [textMode, setTextMode] = useState<"NO_TEXT" | "TEXT_ONLY" | "TEXT_PLUS_VO">("TEXT_ONLY");
 
-  // Dynamic Plan check
-  const [userPlan, setUserPlan] = useState<"base" | "pro" | "elite" | null>(null);
-  const [isPlanLoading, setIsPlanLoading] = useState(true);
-  const isProUser = userPlan === 'pro' || userPlan === 'elite';
-  const isEliteUser = userPlan === 'elite';
-  const isBaseUser = userPlan === 'base';
   const [credits, setCredits] = useState(0);
+  const [userPlan, setUserPlan] = useState<"free" | "base" | "pro" | "elite" | "custom" | null>(null);
+  const [isPlanLoading, setIsPlanLoading] = useState(true);
+  const isProUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (credits >= 10);
+  const isEliteUser = userPlan === 'elite' || userPlan === 'custom' || (credits >= 50);
+  const isBaseUser = userPlan === 'base' || userPlan === 'custom' || (userPlan === 'free' && credits > 0);
   const [scenes, setScenes] = useState<Scene[]>([]);
 
   // Check user's plan on component mount
@@ -135,11 +134,11 @@ export default function CreateFilm() {
   });
 
   const handleGenerateScenes = async () => {
-    if (userPlan === 'free' as any || userPlan === 'base') {
+    if ((userPlan === 'free' as any || userPlan === 'base') && credits <= 0) {
       toast({
         variant: "destructive",
-        title: "Subscription Required",
-        description: "You are on the Free tier. Please upgrade to a plan to start creating."
+        title: "Credits Required",
+        description: "You've used up your free generations. Please upgrade or top-up."
       });
       navigate('/dashboard/subscription');
       return;

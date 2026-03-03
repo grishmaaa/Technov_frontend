@@ -34,7 +34,23 @@ export default function Subscription() {
     fetchUserData();
   }, []);
 
+  const [customAmount, setCustomAmount] = useState<string>("50");
+
   const plans = [
+    {
+      id: "free",
+      name: "Free",
+      price: "$0",
+      period: "",
+      description: "Get started for free",
+      features: [
+        "3 free video generations",
+        "720p export quality",
+        "Basic scene editing",
+        "Community support",
+      ],
+      current: currentPlan === "free",
+    },
     {
       id: "basic",
       name: "Basic",
@@ -83,6 +99,54 @@ export default function Subscription() {
       current: currentPlan === "elite",
     },
   ];
+
+  const handleCustomTopup = async () => {
+    const amount = parseInt(customAmount);
+    if (isNaN(amount) || amount < 50) {
+      toast({
+        variant: "destructive",
+        title: "Minimum $50",
+        description: "Custom top-ups must be $50 or more to unlock ultimate features."
+      });
+      return;
+    }
+    setUpgrading(true);
+    try {
+      const { data } = await api.post('/payments/create-order', {
+        plan: 'custom',
+        amount: amount * 100 // Convert to cents/paise
+      });
+      // Razorpay logic (reused from handleUpgrade)
+      const options = {
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "TechNovAI",
+        description: `Custom Top-up ($${amount})`,
+        order_id: data.orderId,
+        handler: async function (response: any) {
+          try {
+            await api.post('/payments/verify', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            });
+            toast({ title: "Success!", description: "Credits added and features unlocked." });
+            window.location.reload();
+          } catch (e) {
+            toast({ variant: "destructive", title: "Verification Failed" });
+          }
+        },
+        theme: { color: "#8b5cf6" }
+      };
+      const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.open();
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Order creation failed" });
+    } finally {
+      setUpgrading(false);
+    }
+  };
 
   const verifyPurchase = async (planId: string) => {
     try {
@@ -225,7 +289,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {(currentPlan || "basic").charAt(0).toUpperCase() + (currentPlan || "basic").slice(1)} Plan
+                  {(currentPlan || "free").charAt(0).toUpperCase() + (currentPlan || "free").slice(1)} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
@@ -235,7 +299,9 @@ export default function Subscription() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
-                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "basic" ? "$176" : (currentPlan === "pro" ? "$495" : "$505")}</div>
+                <div className="text-xl sm:text-2xl font-bold">
+                  {currentPlan === "free" ? "$0" : (currentPlan === "basic" ? "$176" : (currentPlan === "pro" ? "$495" : (currentPlan === "custom" ? "Custom" : "$505")))}
+                </div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
@@ -243,7 +309,7 @@ export default function Subscription() {
                 <div className="text-xs text-muted-foreground">Credits left</div>
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
-                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "elite" ? "HD" : "SD"}</div>
+                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "elite" || currentPlan === "custom" ? "HD" : "SD"}</div>
                 <div className="text-xs text-muted-foreground">Video quality</div>
               </div>
             </div>
@@ -313,6 +379,45 @@ export default function Subscription() {
           ))}
         </div>
       </div>
+
+      {/* Custom Top-up */}
+      <Card variant="glass" className="border-primary/20 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="h-5 w-5 text-primary" />
+            Custom Credits Top-up
+          </CardTitle>
+          <CardDescription>
+            Pay $50 or more to get custom credits and unlock <b>all pro features</b> across the platform.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="flex-1 w-full space-y-2">
+              <label className="text-sm font-medium">Amount (USD)</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                <input
+                  type="number"
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value)}
+                  min="50"
+                  className="w-full bg-background border border-border rounded-lg py-2 pl-7 pr-3 focus:ring-2 focus:ring-primary/50 outline-none"
+                />
+              </div>
+            </div>
+            <Button
+              variant="hero"
+              className="w-full sm:w-auto mt-6"
+              onClick={handleCustomTopup}
+              disabled={upgrading}
+            >
+              {upgrading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+              Checkout Now
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Info card */}
       <Card variant="glass" className="animate-fade-in" style={{ animationDelay: "0.3s" }}>
