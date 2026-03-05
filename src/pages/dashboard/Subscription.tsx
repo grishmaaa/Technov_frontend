@@ -56,13 +56,11 @@ export default function Subscription() {
       name: "Basic",
       price: "$176",
       period: "",
-      description: "30 videos per month",
+      description: "",
       features: [
-        "30 Fast renders per month",
-        "Up to 40 second videos",
-        "720p export quality",
-        "Basic scene editing",
-        "Email support",
+        "240 total seconds/credits",
+        "8 sec per video",
+        "4K quality",
       ],
       current: currentPlan === "basic",
     },
@@ -71,15 +69,11 @@ export default function Subscription() {
       name: "Pro",
       price: "$495",
       period: "",
-      description: "30 quality videos per month",
+      description: "",
       features: [
-        "30 Quality renders per month",
-        "Up to 300 second videos",
-        "1080p export quality",
-        "Advanced scene control",
-        "Priority rendering queue",
-        "API access",
-        "Priority support",
+        "900 total seconds/credits",
+        "Customizable up to 30 sec/video",
+        "4K quality",
       ],
       current: currentPlan === "pro",
     },
@@ -88,13 +82,11 @@ export default function Subscription() {
       name: "Elite",
       price: "$505",
       period: "",
-      description: "Ultimate power for studios",
+      description: "",
       features: [
-        "Unlimited Fast Renders (Veo Fast)",
-        "Up to 10 minute videos",
-        "4K export quality",
-        "Cinematic & Performance Styles",
-        "Dedicated account manager",
+        "1800 total seconds/credits",
+        "Customizable up to 60 sec/video",
+        "4K quality",
       ],
       current: currentPlan === "elite",
     },
@@ -106,7 +98,7 @@ export default function Subscription() {
       toast({
         variant: "destructive",
         title: "Minimum $50",
-        description: "Custom top-ups must be $50 or more to unlock ultimate features."
+        description: "Custom top-ups must be $50 or more to unlock all features."
       });
       return;
     }
@@ -309,7 +301,9 @@ export default function Subscription() {
                 <div className="text-xs text-muted-foreground">Credits left</div>
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
-                <div className="text-xl sm:text-2xl font-bold">{currentPlan === "elite" || currentPlan === "custom" ? "HD" : "SD"}</div>
+                <div className="text-xl sm:text-2xl font-bold">
+                  {currentPlan === "free" ? "SD" : "4K"}
+                </div>
                 <div className="text-xs text-muted-foreground">Video quality</div>
               </div>
             </div>
@@ -388,7 +382,7 @@ export default function Subscription() {
             Custom Credits Top-up
           </CardTitle>
           <CardDescription>
-            Pay $50 or more to get custom credits and unlock <b>all pro features</b> across the platform.
+            Pay $50 or more to get custom credits and unlock <b>all features</b> across the platform.
           </CardDescription>
         </CardHeader>
         <CardContent>

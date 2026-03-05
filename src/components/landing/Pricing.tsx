@@ -1,14 +1,31 @@
 import { Button } from "@/components/ui/button";
-import { Check, Play } from "lucide-react";
+import { Check, Play, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useRef, useState } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
+import useEmblaCarousel from "embla-carousel-react";
 
 const plans = [
+  {
+    name: "Free",
+    price: "$0",
+    period: "",
+    description: "",
+    features: [
+      "3 free video generations",
+      "720p export quality",
+      "Basic scene editing",
+      "Community support",
+    ],
+    cta: "Get Started",
+    popular: false,
+    demoVideo: "/base.mp4",
+    demoPrompt: "A cozy mountain cabin with smoke rising from the chimney at dusk.",
+  },
   {
     name: "Basic",
     price: "$176",
     period: "",
-    description: "Perfect for creators getting started",
+    description: "",
     features: [
       "240 total seconds/credits",
       "8 sec per video",
@@ -23,7 +40,7 @@ const plans = [
     name: "Pro",
     price: "$495",
     period: "",
-    description: "For serious creators and professionals",
+    description: "",
     features: [
       "900 total seconds/credits",
       "Customizable up to 30 sec/video",
@@ -38,16 +55,32 @@ const plans = [
     name: "Elite",
     price: "$505",
     period: "",
-    description: "Ultimate power for studios",
+    description: "",
     features: [
       "1800 total seconds/credits",
       "Customizable up to 60 sec/video",
-      "1080p quality",
+      "4K quality",
     ],
     cta: "Go Elite",
     popular: false,
     demoVideo: "/elite.mp4",
     demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls, and Mira whispers, 'They're close—every squirrel just went silent,' while Rafi scans the ferns and says, 'Hunters don't chase animals this early unless they're hiding something.' A deer bolts across the trail, a hare vanishes into bracken, and Mira spits, 'We're not running for sport.",
+  },
+  {
+    name: "Custom",
+    price: "$50+",
+    period: "",
+    description: "",
+    features: [
+      "Custom total credits",
+      "Unlock all features",
+      "Flexible pricing",
+      "Enterprise support",
+    ],
+    cta: "Buy Credits",
+    popular: false,
+    demoVideo: "/elite.mp4",
+    demoPrompt: "Custom video generation tailored for enterprise studios and high-volume creators.",
   },
 ];
 
@@ -96,7 +129,6 @@ function BenchmarkCard({ plan }: { plan: typeof plans[0] }) {
           src={plan.demoVideo}
           className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity duration-500 scale-100 group-hover:scale-105"
           loop
-          muted
           playsInline
         />
         {/* Play Icon overlay that hides on hover */}
@@ -122,6 +154,31 @@ function BenchmarkCard({ plan }: { plan: typeof plans[0] }) {
 }
 
 export function Pricing() {
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: "start",
+    dragFree: false,
+    containScroll: "trimSnaps",
+  });
+
+  const [prevBtnEnabled, setPrevBtnEnabled] = useState(false);
+  const [nextBtnEnabled, setNextBtnEnabled] = useState(false);
+
+  const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
+  const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setPrevBtnEnabled(emblaApi.canScrollPrev());
+    setNextBtnEnabled(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+  }, [emblaApi, onSelect]);
+
   return (
     <section id="pricing" className="py-24 relative bg-background overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-border to-transparent" />
@@ -136,59 +193,85 @@ export function Pricing() {
           </p>
         </div>
 
-        {/* Pricing Cards Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {plans.map((plan, index) => (
-            <div
-              key={plan.name}
-              className={`relative flex flex-col p-8 rounded-3xl transition-all duration-700 hover:-translate-y-1 ${plan.popular
-                ? "bg-secondary/40 border border-white/10 shadow-2xl"
-                : "bg-secondary/10 border border-border/40 hover:bg-secondary/20"
-                }`}
-            >
-              {plan.popular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <div className="px-3 py-1 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white text-xs font-semibold rounded-full shadow-[0_0_15px_rgba(168,85,247,0.4)]">
-                    Most Popular
+        {/* Pricing Slider */}
+        <div className="relative max-w-6xl mx-auto group">
+          <div className="overflow-hidden cursor-grab active:cursor-grabbing pt-6 pb-10" ref={emblaRef}>
+            <div className="flex -ml-6">
+              {plans.map((plan, index) => (
+                <div
+                  key={plan.name}
+                  className="flex-[0_0_90%] sm:flex-[0_0_80%] md:flex-[0_0_50%] lg:flex-[0_0_33.333%] pl-6"
+                >
+                  <div
+                    className={`relative flex flex-col h-full p-8 rounded-3xl transition-all duration-700 hover:-translate-y-2 ${plan.popular
+                      ? "bg-secondary/40 border border-white/10 shadow-2xl"
+                      : "bg-secondary/10 border border-border/40 hover:bg-secondary/20"
+                      }`}
+                  >
+                    {plan.popular && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+                        <div className="px-3 py-1 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white text-xs font-semibold rounded-full shadow-[0_0_15px_rgba(168,85,247,0.4)] whitespace-nowrap">
+                          Most Popular
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mb-8">
+                      <h3 className="text-xl font-medium text-foreground">{plan.name}</h3>
+                      <p className="text-sm text-muted-foreground mt-2 font-light">{plan.description}</p>
+                      <div className="mt-6 flex items-baseline gap-1">
+                        <span className="text-5xl font-display font-medium tracking-tight">{plan.price}</span>
+                      </div>
+                    </div>
+
+                    <ul className="space-y-4 text-left flex-1 mb-10">
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-center gap-3">
+                          <Check className="h-4 w-4 text-purple-400 shrink-0 opacity-80" />
+                          <span className="text-sm text-muted-foreground">{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <Button
+                      variant={plan.popular ? "default" : "outline"}
+                      size="lg"
+                      className={`w-full rounded-full transition-all ${plan.popular ? "bg-white text-black hover:bg-neutral-200 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]" : "bg-transparent border-white/10 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300"}`}
+                      asChild
+                    >
+                      <Link to="/signup">{plan.cta}</Link>
+                    </Button>
                   </div>
                 </div>
-              )}
-
-              <div className="mb-8">
-                <h3 className="text-xl font-medium text-foreground">{plan.name}</h3>
-                <p className="text-sm text-muted-foreground mt-2 font-light">{plan.description}</p>
-                <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-5xl font-display font-medium tracking-tight">{plan.price}</span>
-                </div>
-              </div>
-
-              <ul className="space-y-4 text-left flex-1 mb-10">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-3">
-                    <Check className="h-4 w-4 text-purple-400 shrink-0 opacity-80" />
-                    <span className="text-sm text-muted-foreground">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Button
-                variant={plan.popular ? "default" : "outline"}
-                size="lg"
-                className={`w-full rounded-full transition-all ${plan.popular ? "bg-white text-black hover:bg-neutral-200 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]" : "bg-transparent border-white/10 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300"}`}
-                asChild
-              >
-                <Link to="/signup">{plan.cta}</Link>
-              </Button>
+              ))}
             </div>
-          ))}
+          </div>
+
+          {/* Slider Controls */}
+          <div className="flex justify-center gap-4 mt-12 mb-4">
+            <button
+              onClick={scrollPrev}
+              disabled={!prevBtnEnabled}
+              className={`p-3 rounded-full border border-white/10 transition-all ${prevBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <button
+              onClick={scrollNext}
+              disabled={!nextBtnEnabled}
+              className={`p-3 rounded-full border border-white/10 transition-all ${nextBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
+          </div>
         </div>
 
         {/* Demo Videos Row - Sleek & Interactive */}
-        <div className="mt-16 text-center mb-8">
+        <div className="mt-24 text-center mb-8">
           <p className="text-sm uppercase tracking-widest text-muted-foreground font-medium">Quality Benchmarks</p>
         </div>
         <div id="demo" className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto" style={{ perspective: "1000px" }}>
-          {plans.map((plan) => (
+          {plans.filter(p => ["Basic", "Pro", "Elite"].includes(p.name)).map((plan) => (
             <BenchmarkCard key={`${plan.name}-demo`} plan={plan} />
           ))}
         </div>
