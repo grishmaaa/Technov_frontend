@@ -28,6 +28,7 @@ export type PipelineStage =
 export interface Scene {
     id: string;
     sceneNumber: number;
+    orderIndex?: number;
     title: string;
     description: string;
     prompt: string;
