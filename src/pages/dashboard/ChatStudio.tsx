@@ -24,37 +24,41 @@ import './ChatStudio.css';
 const SceneCard: React.FC<{
     scene: Scene;
     onApprove?: (id: string) => void;
-    onEdit?: (id: string) => void;
-}> = ({ scene, onApprove, onEdit }) => (
-    <div className={`scene-card ${scene.approved ? 'scene-card--approved' : ''}`}>
-        <div className="scene-card__header">
-            <Badge variant={scene.approved ? 'default' : 'outline'} className="scene-card__badge">
-                Scene {scene.sceneNumber || (scene.orderIndex !== undefined ? scene.orderIndex + 1 : '')}
-            </Badge>
-            {scene.title && <span className="scene-card__title">{scene.title}</span>}
-            {scene.approved && <Check className="scene-card__check" size={16} />}
-        </div>
-        <p className="scene-card__description">{scene.description || scene.prompt}</p>
-        {(scene.camera || scene.lighting || scene.mood) && (
+    onEdit?: (id: string, num: number) => void;
+}> = ({ scene, onApprove, onEdit }) => {
+    const s = scene as any;
+    const num = scene.sceneNumber || s.scene_number || (scene.orderIndex !== undefined ? scene.orderIndex + 1 : (s.order_index !== undefined ? s.order_index + 1 : ''));
+
+    return (
+        <div className={`scene-card ${scene.approved ? 'scene-card--approved' : ''}`}>
+            <div className="scene-card__header">
+                <Badge variant={scene.approved ? 'default' : 'outline'} className="scene-card__badge">
+                    Scene {num}
+                </Badge>
+                {scene.title && <span className="scene-card__title">{scene.title}</span>}
+                {scene.approved && <Check className="scene-card__check" size={16} />}
+            </div>
+            <p className="scene-card__prompt">{scene.prompt}</p>
             <div className="scene-card__meta">
-                {scene.camera && <span>📷 {scene.camera}</span>}
-                {scene.lighting && <span>💡 {scene.lighting}</span>}
-                {scene.mood && <span>🎭 {scene.mood}</span>}
+                <span>{scene.duration}s</span>
+                {scene.camera && <span> • {scene.camera}</span>}
             </div>
-        )}
-        {scene.duration && <span className="scene-card__duration">{scene.duration}s</span>}
-        {!scene.approved && (
-            <div className="scene-card__actions">
-                <Button size="sm" variant="default" onClick={() => onApprove?.(scene.id)}>
-                    <Check size={14} /> Approve
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => onEdit?.(scene.id)}>
-                    Edit
-                </Button>
-            </div>
-        )}
-    </div>
-);
+            {!scene.approved && (
+                <div className="scene-card__actions">
+                    <Button size="sm" variant="default" onClick={() => onApprove?.(scene.id)}>
+                        <Check size={14} /> Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => {
+                        console.log("Edit clicked for scene:", scene.id, "num:", num);
+                        onEdit?.(scene.id, Number(num) || 0);
+                    }}>
+                        Edit
+                    </Button>
+                </div>
+            )}
+        </div>
+    );
+};
 
 // --- Character Card ---
 
@@ -178,7 +182,7 @@ const ChatMessageBubble: React.FC<{
                                         key={scene.id}
                                         scene={scene}
                                         onApprove={onApproveScene}
-                                        onEdit={(id) => onEditScene?.(id, scene.sceneNumber || (scene.orderIndex !== undefined ? scene.orderIndex + 1 : 0))}
+                                        onEdit={onEditScene}
                                     />
                                 ))}
                             </div>
