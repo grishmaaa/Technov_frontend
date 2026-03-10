@@ -80,9 +80,9 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
         setUserPlan(plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : "Basic");
         setPlanFeatures(plan === 'elite' ? "Unlimited 4K renders" : (plan === 'pro' ? "30 Quality videos/mo" : "30 Fast renders/mo"));
 
-        // Show up to 5 recent projects in sidebar
+        // Show all recent projects in sidebar
         if (projectsRes.data && Array.isArray(projectsRes.data)) {
-          setRecentProjects(projectsRes.data.slice(0, 5));
+          setRecentProjects(projectsRes.data);
         }
       } catch (e) {
         console.error("Failed to fetch sidebar data", e);
@@ -91,8 +91,9 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
 
     fetchPlanAndProjects();
     // Subscribe to updates
-    const unsubscribe = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchPlanAndProjects);
-    return () => unsubscribe();
+    const unsubCredits = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchPlanAndProjects);
+    const unsubProject = eventBus.subscribe(EVENTS.PROJECT_UPDATED, fetchPlanAndProjects);
+    return () => { unsubCredits(); unsubProject(); };
   }, []);
 
   return (
@@ -128,25 +129,27 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
                 Recent Chats
               </div>
             )}
-            {recentProjects.map((p) => {
-              const isActive = location.pathname === `/dashboard/studio/${p.id}`;
-              return (
-                <Link key={p.id} to={`/dashboard/studio/${p.id}`} onClick={onNavigate}>
-                  <Button
-                    variant={isActive ? "secondary" : "ghost"}
-                    className={cn(
-                      "w-full justify-start gap-3 h-8 transition-all duration-200",
-                      collapsed && "justify-center px-0 h-10 mb-1",
-                      isActive && "bg-sidebar-accent/50 text-foreground font-medium",
-                      !isActive && "text-muted-foreground hover:text-foreground hover:translate-x-1"
-                    )}
-                  >
-                    <MessageSquare className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span className="truncate text-sm">{p.title}</span>}
-                  </Button>
-                </Link>
-              );
-            })}
+            <div className={cn("space-y-0.5", !collapsed && "max-h-[40vh] overflow-y-auto pr-1")}>
+              {recentProjects.map((p) => {
+                const isActive = location.pathname === `/dashboard/studio/${p.id}`;
+                return (
+                  <Link key={p.id} to={`/dashboard/studio/${p.id}`} onClick={onNavigate}>
+                    <Button
+                      variant={isActive ? "secondary" : "ghost"}
+                      className={cn(
+                        "w-full justify-start gap-3 h-8 transition-all duration-200",
+                        collapsed && "justify-center px-0 h-10 mb-1",
+                        isActive && "bg-sidebar-accent/50 text-foreground font-medium",
+                        !isActive && "text-muted-foreground hover:text-foreground hover:translate-x-1"
+                      )}
+                    >
+                      <MessageSquare className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span className="truncate text-sm">{p.title}</span>}
+                    </Button>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         )}
 

@@ -9,6 +9,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { useSocket } from '@/contexts/SocketContext';
+import { eventBus, EVENTS } from '@/lib/events';
 
 // --- Types ---
 
@@ -122,7 +123,7 @@ export const usePipelineChat = (projectId: string) => {
 
                 // Reconstruct messages
                 const history: ChatMessage[] = [];
-                const baseTimestamp = new Date(data.created_at || Date.now());
+                const baseTimestamp = new Date(data.createdAt || Date.now());
 
                 // User's original script
                 if (data.story) {
@@ -320,6 +321,12 @@ export const usePipelineChat = (projectId: string) => {
                 `Here's your cinematic breakdown — ${newScenes.length} scenes, directed for maximum visual impact. Review each scene and approve when you're happy, or tell me what to change.`,
                 { scenes: newScenes }
             );
+
+            // Update title from AI response and notify sidebar
+            if (data.title) {
+                setProjectTitle(data.title);
+            }
+            eventBus.publish(EVENTS.PROJECT_UPDATED);
 
             // If characters were extracted, store them
             if (data.characters?.length > 0) {
