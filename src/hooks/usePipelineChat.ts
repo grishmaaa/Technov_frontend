@@ -111,7 +111,14 @@ export const usePipelineChat = (projectId: string) => {
                 setProjectTitle(data.title || 'Studio');
                 setScenes(data.scenes || []);
                 setCharacters(data.characters || []);
-                setStage(data.state?.toLowerCase() || 'idle');
+
+                // Map DB states to UI stages
+                const dbState = data.state?.toUpperCase();
+                if (!dbState || dbState === 'CREATED') {
+                    setStage('idle');
+                } else {
+                    setStage(dbState.toLowerCase() as PipelineStage);
+                }
 
                 // Reconstruct messages
                 const history: ChatMessage[] = [];
@@ -577,12 +584,13 @@ export const usePipelineChat = (projectId: string) => {
         }
 
         // Default: treat as initial script submission or general chat
-        if (stage === 'idle') {
+        // IF stage is idle OR the message is a long script block (>100 chars), trigger submission
+        if (stage === 'idle' || trimmed.length > 100) {
             await submitScript(trimmed);
         } else {
             // General conversational message — just add to chat
             addUserMessage(trimmed);
-            addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @character [name] to regenerate a character portrait.");
+            addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @character [name] to regenerate a character portrait. If you want to start a new script, just paste it here (min 100 characters).");
         }
     }, [stage, scenes, characters, submitScript, editScene, regenerateCharacter, addUserMessage, addAiMessage]);
 
