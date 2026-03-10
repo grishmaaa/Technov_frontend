@@ -3,8 +3,12 @@
 .chat-studio {
     display: flex;
     flex-direction: column;
+    flex: 1;
+    width: 100%;
     height: 100%;
-    background: radial-gradient(circle at top right, hsl(262 40% 12%), hsl(222 47% 4%) 60%);
+    background: radial-gradient(circle at 100% 0%, hsl(262 50% 14%), transparent 50%),
+        radial-gradient(circle at 0% 100%, hsl(220 50% 10%), transparent 50%),
+        hsl(222 47% 4%);
     color: hsl(210 40% 98%);
     position: relative;
     overflow: hidden;
@@ -40,6 +44,7 @@
 /* Message Thread */
 .chat-studio__messages {
     flex: 1;
+    min-height: 0;
     padding: 32px 24px;
     overflow-y: auto;
     scroll-behavior: smooth;
@@ -187,11 +192,11 @@
     margin: 0;
     white-space: pre-wrap;
     word-break: break-word;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
 .chat-message--user .chat-message__text {
-    background: linear-gradient(135deg, hsl(262 83% 55%), hsl(262 70% 45%));
+    background: linear-gradient(135deg, hsl(262 83% 60%), hsl(280 70% 50%));
     color: white;
     border-bottom-right-radius: 4px;
 }

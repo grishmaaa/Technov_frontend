@@ -44,8 +44,8 @@ export default function Dashboard() {
       )}>
         <TopBar />
         <main className={cn(
-          "flex-1 overflow-hidden",
-          !isStudioRoute && "p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto overflow-y-auto w-full"
+          "flex-1 relative transition-all duration-300",
+          isStudioRoute ? "overflow-hidden flex flex-col" : "p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto overflow-y-auto w-full block"
         )}>
           <Outlet context={{ sidebarCollapsed }} />
         </main>
