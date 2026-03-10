@@ -32,93 +32,7 @@ interface VideoData {
   creditUsage: { fast: number; quality: number };
 }
 
-import Hls from 'hls.js';
 
-const HlsPlayer = ({ src, poster, className, autoPlay, ...props }: any) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Check for HLS stream (either explicit extension or MIME type inference)
-    // AND ensure we haven't already fallen back to MP4
-    if ((src.includes('.m3u8') || src.includes('/stream')) && !src.includes('format=mp4')) {
-      if (Hls.isSupported()) {
-        const hls = new Hls({
-          xhrSetup: (xhr, url) => {
-            if (url.includes('/api/projects')) {
-              const token = localStorage.getItem('accessToken');
-              if (token) {
-                xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-              }
-            }
-          },
-          maxBufferLength: 30,
-          maxMaxBufferLength: 600,
-          enableWorker: true,
-          lowLatencyMode: false,
-          backBufferLength: 90
-        });
-
-        // ERROR HANDLING & FALLBACK
-        hls.on(Hls.Events.ERROR, (event, data) => {
-          if (data.fatal) {
-            console.warn('[VideoPlayer] HLS fatal error, falling back to MP4:', data);
-            hls.destroy();
-            // Fallback: Force backend to serve MP4
-            if (src.includes('?')) {
-              video.src = `${src}&format=mp4`;
-            } else {
-              video.src = `${src}?format=mp4`;
-            }
-            video.play().catch(() => { });
-          }
-        });
-
-        hls.loadSource(src);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          // console.log('[VideoPlayer] HLS manifest parsed, playing...');
-          if (autoPlay) video.play().catch(() => { });
-        });
-        return () => hls.destroy();
-      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        // Native HLS support (Safari)
-        video.src = src;
-        if (autoPlay) {
-          video.addEventListener('loadedmetadata', () => {
-            video.play().catch(() => { });
-          });
-        }
-        // Native fallback listener
-        video.onerror = () => {
-          console.warn('[VideoPlayer] Native HLS error, falling back to MP4');
-          if (video.src.includes('?')) {
-            video.src = `${video.src}&format=mp4`;
-          } else {
-            video.src = `${video.src}?format=mp4`;
-          }
-        };
-      }
-    } else {
-      // Standard MP4 or Fallback Mode
-      video.src = src;
-      if (autoPlay) video.play().catch(() => { });
-    }
-  }, [src, autoPlay]);
-
-  return (
-    <video
-      ref={videoRef}
-      poster={poster}
-      className={className}
-      controls
-      playsInline
-      {...props}
-    />
-  );
-};
 
 export default function VideoPlayer() {
   const { id } = useParams();
@@ -384,10 +298,12 @@ export default function VideoPlayer() {
             <div className="relative aspect-video bg-muted group">
               {/* Video Player */}
               {isPlaying && id ? (
-                <HlsPlayer
-                  src={`/api/projects/${id}/stream?token=${localStorage.getItem('accessToken')}`}
+                <video
+                  src={videoData.finalVideoUrl}
                   poster="/placeholder.png"
                   autoPlay
+                  controls
+                  playsInline
                   className="absolute inset-0 w-full h-full object-cover"
                 />
               ) : (

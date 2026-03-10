@@ -1,0 +1,494 @@
+/**
+ * usePipelineChat.ts
+ * 
+ * Custom hook managing the chat-based pipeline state.
+ * Handles: message thread, API calls to pipeline endpoints, 
+ * Socket.IO real-time updates, and stage transitions.
+ */
+
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { api } from '@/lib/api';
+import { useSocket } from '@/contexts/SocketContext';
+
+// --- Types ---
+
+export type MessageRole = 'user' | 'ai' | 'system';
+export type PipelineStage =
+    | 'idle'
+    | 'script-generating'
+    | 'script-review'
+    | 'characters-generating'
+    | 'characters-review'
+    | 'storyboard-generating'
+    | 'storyboard-review'
+    | 'video-generating'
+    | 'complete';
+
+export interface Scene {
+    id: string;
+    sceneNumber: number;
+    title: string;
+    description: string;
+    prompt: string;
+    duration: number;
+    camera?: string;
+    lighting?: string;
+    mood?: string;
+    audio?: string;
+    approved: boolean;
+    storyboardUrl?: string;
+    storyboardApproved?: boolean;
+    videoUrl?: string;
+}
+
+export interface Character {
+    id: string;
+    name: string;
+    role: string;
+    description: string;
+    portraitUrl?: string;
+    approved: boolean;
+}
+
+export interface ChatMessage {
+    id: string;
+    role: MessageRole;
+    text: string;
+    timestamp: Date;
+    // Embedded media/cards
+    scenes?: Scene[];
+    characters?: Character[];
+    storyboardFrames?: { sceneId: string; url: string; approved: boolean }[];
+    videoClips?: { sceneId: string; url: string; sceneNumber: number }[];
+    // Loading state for AI messages
+    isLoading?: boolean;
+}
+
+export interface PipelineChatState {
+    messages: ChatMessage[];
+    stage: PipelineStage;
+    projectId: string | null;
+    scenes: Scene[];
+    characters: Character[];
+    isProcessing: boolean;
+    error: string | null;
+}
+
+// --- Helper ---
+
+let msgCounter = 0;
+const genId = () => `msg-${Date.now()}-${++msgCounter}`;
+
+// --- Hook ---
+
+export const usePipelineChat = (projectId: string) => {
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [stage, setStage] = useState<PipelineStage>('idle');
+    const [scenes, setScenes] = useState<Scene[]>([]);
+    const [characters, setCharacters] = useState<Character[]>([]);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const { socket } = useSocket();
+
+    // Auto-scroll to bottom when new messages appear
+    useEffect(() => {
+        scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
+
+    // Listen for real-time updates via Socket.IO
+    useEffect(() => {
+        if (!socket || !projectId) return;
+
+        socket.on(`project:${projectId}`, (data: any) => {
+            if (data.type === 'scene-complete') {
+                // Progressive reveal — add completed video clip to chat
+                addAiMessage(`🎬 Scene ${data.sceneNumber} video ready!`, {
+                    videoClips: [{ sceneId: '', url: data.videoUrl, sceneNumber: data.sceneNumber }],
+                });
+            } else if (data.type === 'scene-progress') {
+                // Could update a progress indicator
+            } else if (data.type === 'final-ready') {
+                addAiMessage('✅ Your video is complete! All scenes have been rendered and compiled.', {
+                    videoClips: [{ sceneId: 'final', url: data.videoUrl, sceneNumber: 0 }],
+                });
+                setStage('complete');
+                setIsProcessing(false);
+            } else if (data.type === 'error') {
+                addAiMessage(`❌ Error: ${data.error}. You can try again.`);
+                setIsProcessing(false);
+            }
+        });
+
+        return () => {
+            socket.off(`project:${projectId}`);
+        };
+    }, [socket, projectId]);
+
+    // --- Message helpers ---
+
+    const addUserMessage = useCallback((text: string) => {
+        const msg: ChatMessage = {
+            id: genId(),
+            role: 'user',
+            text,
+            timestamp: new Date(),
+        };
+        setMessages(prev => [...prev, msg]);
+        return msg;
+    }, []);
+
+    const addAiMessage = useCallback((text: string, media?: Partial<ChatMessage>) => {
+        const msg: ChatMessage = {
+            id: genId(),
+            role: 'ai',
+            text,
+            timestamp: new Date(),
+            ...media,
+        };
+        setMessages(prev => [...prev, msg]);
+        return msg;
+    }, []);
+
+    const addLoadingMessage = useCallback(() => {
+        const msg: ChatMessage = {
+            id: genId(),
+            role: 'ai',
+            text: '',
+            timestamp: new Date(),
+            isLoading: true,
+        };
+        setMessages(prev => [...prev, msg]);
+        return msg.id;
+    }, []);
+
+    const resolveLoadingMessage = useCallback((loadingId: string, text: string, media?: Partial<ChatMessage>) => {
+        setMessages(prev => prev.map(m =>
+            m.id === loadingId
+                ? { ...m, text, isLoading: false, ...media }
+                : m
+        ));
+    }, []);
+
+    // --- Pipeline Actions ---
+
+    /**
+     * Stage 1: Submit full script for cinematic translation.
+     */
+    const submitScript = useCallback(async (story: string, visualStyle?: string) => {
+        addUserMessage(story);
+        setIsProcessing(true);
+        setError(null);
+
+        const loadingId = addLoadingMessage();
+
+        try {
+            const { data } = await api.post(`/pipeline/projects/${projectId}/generate-script`, {
+                story,
+                visualStyle: visualStyle || 'cinematic',
+            });
+
+            const newScenes: Scene[] = data.scenes.map((s: any) => ({
+                ...s,
+                approved: false,
+            }));
+
+            setScenes(newScenes);
+            setStage('script-review');
+
+            resolveLoadingMessage(loadingId,
+                `Here's your cinematic breakdown — ${newScenes.length} scenes, directed for maximum visual impact. Review each scene and approve when you're happy, or tell me what to change.`,
+                { scenes: newScenes }
+            );
+
+            // If characters were extracted, store them
+            if (data.characters?.length > 0) {
+                setCharacters(data.characters.map((c: any) => ({
+                    ...c,
+                    id: c.id || `char-${Date.now()}-${Math.random()}`,
+                    approved: false,
+                })));
+            }
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Something went wrong: ${err.response?.data?.error || err.message}. Try again?`);
+            setError(err.message);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, addUserMessage, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Stage 2: Edit a scene via conversational instruction.
+     */
+    const editScene = useCallback(async (sceneId: string, instruction: string) => {
+        addUserMessage(instruction);
+        setIsProcessing(true);
+
+        const loadingId = addLoadingMessage();
+
+        try {
+            const { data } = await api.post(`/pipeline/projects/${projectId}/scenes/${sceneId}/edit`, {
+                instruction,
+            });
+
+            // Update the scene in state
+            setScenes(prev => prev.map(s =>
+                s.id === sceneId
+                    ? { ...s, prompt: data.scene.prompt, description: data.scene.description, approved: false }
+                    : s
+            ));
+
+            const updatedScene = scenes.find(s => s.id === sceneId);
+            resolveLoadingMessage(loadingId,
+                `Updated Scene ${updatedScene?.sceneNumber || ''}. ${data.changesMade}`,
+                { scenes: [{ ...data.scene, sceneNumber: updatedScene?.sceneNumber, approved: false }] }
+            );
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Failed to edit scene: ${err.response?.data?.error || err.message}`);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, scenes, addUserMessage, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Approve a single scene.
+     */
+    const approveScene = useCallback(async (sceneId: string) => {
+        try {
+            await api.post(`/pipeline/projects/${projectId}/scenes/${sceneId}/approve`);
+            setScenes(prev => prev.map(s =>
+                s.id === sceneId ? { ...s, approved: true } : s
+            ));
+
+            const scene = scenes.find(s => s.id === sceneId);
+            addAiMessage(`✅ Scene ${scene?.sceneNumber || ''} approved.`);
+
+            // Check if all approved
+            const updatedScenes = scenes.map(s => s.id === sceneId ? { ...s, approved: true } : s);
+            if (updatedScenes.every(s => s.approved)) {
+                addAiMessage('All scenes approved! Let me generate character portraits now...');
+                await approveAllScenes();
+            }
+        } catch (err: any) {
+            setError(err.message);
+        }
+    }, [projectId, scenes]);
+
+    /**
+     * Approve all scenes → trigger character generation.
+     */
+    const approveAllScenes = useCallback(async () => {
+        setIsProcessing(true);
+        const loadingId = addLoadingMessage();
+
+        try {
+            await api.post(`/pipeline/projects/${projectId}/scenes/approve-all`);
+
+            // Auto-trigger character generation
+            const { data } = await api.post(`/pipeline/projects/${projectId}/characters/generate`);
+
+            if (data.characters?.length > 0) {
+                setCharacters(data.characters);
+                setStage('characters-review');
+                resolveLoadingMessage(loadingId,
+                    `I've extracted ${data.characters.length} characters from your script and generated portrait references. Review each one — approve, regenerate, or upload your own reference photo.`,
+                    { characters: data.characters }
+                );
+            } else {
+                setStage('storyboard-generating');
+                resolveLoadingMessage(loadingId, 'No characters detected. Moving to storyboard generation...');
+                await generateStoryboard();
+            }
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Failed: ${err.response?.data?.error || err.message}`);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Stage 3: Approve a character.
+     */
+    const approveCharacter = useCallback(async (charId: string) => {
+        try {
+            await api.post(`/pipeline/projects/${projectId}/characters/${charId}/approve`);
+            setCharacters(prev => prev.map(c =>
+                c.id === charId ? { ...c, approved: true } : c
+            ));
+
+            const char = characters.find(c => c.id === charId);
+            addAiMessage(`✅ ${char?.name || 'Character'} approved.`);
+
+            // Check if all approved
+            const updated = characters.map(c => c.id === charId ? { ...c, approved: true } : c);
+            if (updated.every(c => c.approved)) {
+                await approveAllCharactersAndGenerateStoryboard();
+            }
+        } catch (err: any) {
+            setError(err.message);
+        }
+    }, [projectId, characters]);
+
+    /**
+     * Regenerate a character portrait.
+     */
+    const regenerateCharacter = useCallback(async (charId: string, userPrompt?: string) => {
+        setIsProcessing(true);
+        const loadingId = addLoadingMessage();
+
+        try {
+            const { data } = await api.post(`/pipeline/projects/${projectId}/characters/${charId}/regenerate`, {
+                userPrompt,
+            });
+
+            setCharacters(prev => prev.map(c =>
+                c.id === charId ? { ...c, ...data.character, approved: false } : c
+            ));
+
+            resolveLoadingMessage(loadingId, `Regenerated ${data.character.name}. How does this look?`, {
+                characters: [data.character],
+            });
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Regeneration failed: ${err.response?.data?.error || err.message}`);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Approve all characters → generate storyboard.
+     */
+    const approveAllCharactersAndGenerateStoryboard = useCallback(async () => {
+        setIsProcessing(true);
+        const loadingId = addLoadingMessage();
+
+        try {
+            await api.post(`/pipeline/projects/${projectId}/characters/approve-all`);
+            resolveLoadingMessage(loadingId, 'All characters locked in. Now generating storyboard frames for each scene...');
+            await generateStoryboard();
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Failed: ${err.response?.data?.error || err.message}`);
+            setIsProcessing(false);
+        }
+    }, [projectId, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Stage 4: Generate storyboard.
+     */
+    const generateStoryboard = useCallback(async () => {
+        setIsProcessing(true);
+        setStage('storyboard-generating');
+        const loadingId = addLoadingMessage();
+
+        try {
+            const { data } = await api.post(`/pipeline/projects/${projectId}/storyboard/generate`);
+
+            const frames = data.scenes.map((s: any) => ({
+                sceneId: s.id,
+                url: s.storyboardUrl,
+                approved: false,
+            }));
+
+            setScenes(prev => prev.map(s => {
+                const frame = data.scenes.find((f: any) => f.id === s.id);
+                return frame ? { ...s, storyboardUrl: frame.storyboardUrl, storyboardApproved: false } : s;
+            }));
+
+            setStage('storyboard-review');
+            resolveLoadingMessage(loadingId,
+                `Storyboard ready — one keyframe per scene. These frames will be used as visual anchors for video generation. Review and approve, or tell me which frames to regenerate.`,
+                { storyboardFrames: frames }
+            );
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Storyboard generation failed: ${err.response?.data?.error || err.message}`);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Approve storyboard → trigger video generation.
+     */
+    const approveStoryboardAndGenerate = useCallback(async () => {
+        setIsProcessing(true);
+        setStage('video-generating');
+
+        const loadingId = addLoadingMessage();
+
+        try {
+            await api.post(`/pipeline/projects/${projectId}/storyboard/approve-all`);
+            resolveLoadingMessage(loadingId,
+                '🎬 All storyboard frames approved — video generation is now in progress! Clips will appear here as they finish rendering.'
+            );
+
+            // Trigger video generation (this queues the job — results come via Socket.IO)
+            await api.post(`/projects/${projectId}/generate`);
+
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Failed to start generation: ${err.response?.data?.error || err.message}`);
+            setIsProcessing(false);
+        }
+    }, [projectId, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
+     * Handle free-form user message.
+     * Routes to the correct action based on content.
+     */
+    const sendMessage = useCallback(async (text: string) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+
+        // Detect @scene mentions
+        const sceneMatch = trimmed.match(/@scene\s*(\d+)\s*(.*)/i);
+        if (sceneMatch && stage === 'script-review') {
+            const sceneNum = parseInt(sceneMatch[1]);
+            const instruction = sceneMatch[2] || trimmed;
+            const scene = scenes.find(s => s.sceneNumber === sceneNum);
+            if (scene) {
+                await editScene(scene.id, instruction);
+                return;
+            }
+        }
+
+        // Detect @character mentions for regeneration
+        const charMatch = trimmed.match(/@character\s+(.+?)(?:\s+(.*))?$/i);
+        if (charMatch && stage === 'characters-review') {
+            const charName = charMatch[1].trim();
+            const instruction = charMatch[2]?.trim();
+            const char = characters.find(c => c.name.toLowerCase().includes(charName.toLowerCase()));
+            if (char) {
+                await regenerateCharacter(char.id, instruction);
+                return;
+            }
+        }
+
+        // Default: treat as initial script submission or general chat
+        if (stage === 'idle') {
+            await submitScript(trimmed);
+        } else {
+            // General conversational message — just add to chat
+            addUserMessage(trimmed);
+            addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @character [name] to regenerate a character portrait.");
+        }
+    }, [stage, scenes, characters, submitScript, editScene, regenerateCharacter, addUserMessage, addAiMessage]);
+
+    return {
+        messages,
+        stage,
+        scenes,
+        characters,
+        isProcessing,
+        error,
+        scrollRef,
+        // Actions
+        sendMessage,
+        approveScene,
+        approveAllScenes,
+        approveCharacter,
+        regenerateCharacter,
+        approveStoryboardAndGenerate,
+        // Direct
+        submitScript,
+        editScene,
+    };
+};
