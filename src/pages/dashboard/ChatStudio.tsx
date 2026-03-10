@@ -237,6 +237,7 @@ const ChatStudio: React.FC = () => {
 
     const {
         messages,
+        projectTitle,
         stage,
         scenes,
         isProcessing,
@@ -292,7 +293,7 @@ const ChatStudio: React.FC = () => {
             {/* Header */}
             <div className="chat-studio__header">
                 <Film size={20} />
-                <h1>Studio</h1>
+                <h1>{projectTitle}</h1>
                 {stage !== 'idle' && (
                     <Badge variant="outline" className="chat-studio__stage-badge">
                         {stage.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}

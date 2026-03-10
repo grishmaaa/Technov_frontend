@@ -83,6 +83,7 @@ const genId = () => `msg-${Date.now()}-${++msgCounter}`;
 
 export const usePipelineChat = (projectId: string) => {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [projectTitle, setProjectTitle] = useState<string>('Studio');
     const [stage, setStage] = useState<PipelineStage>('idle');
     const [scenes, setScenes] = useState<Scene[]>([]);
     const [characters, setCharacters] = useState<Character[]>([]);
@@ -107,9 +108,10 @@ export const usePipelineChat = (projectId: string) => {
                 const { data } = await api.get(`/projects/${projectId}`);
 
                 // Set core state
+                setProjectTitle(data.title || 'Studio');
                 setScenes(data.scenes || []);
                 setCharacters(data.characters || []);
-                setStage(data.status?.toLowerCase() || 'idle');
+                setStage(data.state?.toLowerCase() || 'idle');
 
                 // Reconstruct messages
                 const history: ChatMessage[] = [];
@@ -586,6 +588,7 @@ export const usePipelineChat = (projectId: string) => {
 
     return {
         messages,
+        projectTitle,
         stage,
         scenes,
         characters,
