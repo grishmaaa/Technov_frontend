@@ -149,10 +149,11 @@ const TypingIndicator: React.FC = () => (
 const ChatMessageBubble: React.FC<{
     message: ChatMessageType;
     onApproveScene?: (id: string) => void;
+    onEditScene?: (sceneId: string, sceneNumber: number) => void;
     onApproveCharacter?: (id: string) => void;
     onRegenerateCharacter?: (id: string) => void;
     onApproveStoryboard?: () => void;
-}> = ({ message, onApproveScene, onApproveCharacter, onRegenerateCharacter, onApproveStoryboard }) => {
+}> = ({ message, onApproveScene, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveStoryboard }) => {
     const isUser = message.role === 'user';
 
     return (
@@ -177,6 +178,7 @@ const ChatMessageBubble: React.FC<{
                                         key={scene.id}
                                         scene={scene}
                                         onApprove={onApproveScene}
+                                        onEdit={(id) => onEditScene?.(id, scene.sceneNumber)}
                                     />
                                 ))}
                             </div>
@@ -276,6 +278,17 @@ const ChatStudio: React.FC = () => {
         }
     };
 
+    const handleEditScene = (sceneId: string, sceneNumber: number) => {
+        setInputValue(`@scene ${sceneNumber} `);
+        setTimeout(() => {
+            textareaRef.current?.focus();
+            // Move cursor to end
+            if (textareaRef.current) {
+                textareaRef.current.selectionStart = textareaRef.current.value.length;
+                textareaRef.current.selectionEnd = textareaRef.current.value.length;
+            }
+        }, 100);
+    };
     const getPlaceholder = () => {
         switch (stage) {
             case 'idle': return 'Paste your script or describe your story...';
@@ -326,6 +339,7 @@ const ChatStudio: React.FC = () => {
                             key={msg.id}
                             message={msg}
                             onApproveScene={approveScene}
+                            onEditScene={handleEditScene}
                             onApproveCharacter={approveCharacter}
                             onRegenerateCharacter={(id) => regenerateCharacter(id)}
                             onApproveStoryboard={approveStoryboardAndGenerate}
