@@ -12,9 +12,13 @@ import {
   ChevronRight,
   Menu,
   Shield,
+  Loader2,
+  MessageSquare
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 import {
   Sheet,
   SheetContent,
@@ -25,7 +29,6 @@ import { eventBus, EVENTS } from "@/lib/events";
 import { trackEvent, resetPostHog } from "@/lib/posthog";
 
 const navItems = [
-  { icon: PlusCircle, label: "New Project", href: "/dashboard/create" },
   { icon: FolderOpen, label: "My Projects", href: "/dashboard" },
   { icon: Sparkles, label: "Credits & Usage", href: "/dashboard/credits" },
   { icon: CreditCard, label: "Subscription", href: "/dashboard/subscription" },
@@ -38,27 +41,57 @@ const adminItems = [
 
 function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { collapsed?: boolean; onNavigate?: () => void; isAdmin?: boolean }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const allNavItems = isAdmin ? [...navItems, ...adminItems] : navItems;
 
   const [userPlan, setUserPlan] = useState<string>("Basic");
   const [planFeatures, setPlanFeatures] = useState<string>("30 Fast renders/mo");
+  const [isCreating, setIsCreating] = useState(false);
+  const [recentProjects, setRecentProjects] = useState<{ id: string; title: string }[]>([]);
+
+  const handleCreateProject = async () => {
+    setIsCreating(true);
+    try {
+      const title = `Project ${new Date().toLocaleDateString()}`;
+      const response = await api.post('/projects', { title, description: "New project" });
+      if (onNavigate) onNavigate();
+      navigate(`/dashboard/studio/${response.data.id}`);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to create project",
+        description: "Please try again.",
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchPlan = async () => {
+    const fetchPlanAndProjects = async () => {
       try {
-        // In mock mode or if auth fails, this might throw, handle gracefully
-        const res = await api.get('/auth/me');
-        const plan = res.data.plan;
+        const [userRes, projectsRes] = await Promise.all([
+          api.get('/auth/me'),
+          api.get('/projects')
+        ]);
+
+        const plan = userRes.data.plan;
         setUserPlan(plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : "Basic");
         setPlanFeatures(plan === 'elite' ? "Unlimited 4K renders" : (plan === 'pro' ? "30 Quality videos/mo" : "30 Fast renders/mo"));
+
+        // Show up to 5 recent projects in sidebar
+        if (projectsRes.data && Array.isArray(projectsRes.data)) {
+          setRecentProjects(projectsRes.data.slice(0, 5));
+        }
       } catch (e) {
-        console.error("Failed to fetch plan for sidebar", e);
+        console.error("Failed to fetch sidebar data", e);
       }
     };
 
-    fetchPlan();
+    fetchPlanAndProjects();
     // Subscribe to updates
-    const unsubscribe = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchPlan);
+    const unsubscribe = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchPlanAndProjects);
     return () => unsubscribe();
   }, []);
 
@@ -70,7 +103,56 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-1">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <Button
+          onClick={handleCreateProject}
+          disabled={isCreating}
+          className={cn(
+            "w-full justify-start gap-3 transition-all duration-200 focus-ring mb-2",
+            collapsed && "justify-center px-0",
+            "bg-primary text-primary-foreground hover:bg-primary/90"
+          )}
+        >
+          {isCreating ? (
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+          ) : (
+            <PlusCircle className="h-5 w-5 shrink-0" />
+          )}
+          {!collapsed && <span>New Project</span>}
+        </Button>
+
+        {recentProjects.length > 0 && (
+          <div className="py-2 mb-2">
+            {!collapsed && (
+              <div className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                Recent Chats
+              </div>
+            )}
+            {recentProjects.map((p) => {
+              const isActive = location.pathname === `/dashboard/studio/${p.id}`;
+              return (
+                <Link key={p.id} to={`/dashboard/studio/${p.id}`} onClick={onNavigate}>
+                  <Button
+                    variant={isActive ? "secondary" : "ghost"}
+                    className={cn(
+                      "w-full justify-start gap-3 h-8 transition-all duration-200",
+                      collapsed && "justify-center px-0 h-10 mb-1",
+                      isActive && "bg-sidebar-accent/50 text-foreground font-medium",
+                      !isActive && "text-muted-foreground hover:text-foreground hover:translate-x-1"
+                    )}
+                  >
+                    <MessageSquare className="h-4 w-4 shrink-0" />
+                    {!collapsed && <span className="truncate text-sm">{p.title}</span>}
+                  </Button>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Separator before main nav items if we showed recent projects */}
+        {recentProjects.length > 0 && <div className="h-px bg-sidebar-border mx-3 my-2" />}
+
         {allNavItems.map((item) => {
           const isActive = location.pathname === item.href ||
             (item.href === "/dashboard" && location.pathname === "/dashboard");
@@ -150,7 +232,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onCollapsedChange }: S
     setInternalCollapsed(value);
     onCollapsedChange?.(value);
   };
-  
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(USE_MOCK_ADMIN);
 

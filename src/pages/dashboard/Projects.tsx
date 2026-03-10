@@ -4,10 +4,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ProjectCard, Project } from "@/components/dashboard/ProjectCard";
 import { PlusCircle, Film, Search, Filter, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState, emptyStates } from "@/components/dashboard/EmptyState";
 import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const mapStatus = (state: string | undefined): Project["status"] => {
   switch (state) {
@@ -54,6 +55,25 @@ export default function Projects() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const handleCreateProject = async () => {
+    setIsCreating(true);
+    try {
+      const title = `Project ${new Date().toLocaleDateString()}`;
+      const response = await api.post('/projects', { title, description: "New project" });
+      navigate(`/dashboard/studio/${response.data.id}`);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to create project",
+        description: "Please try again.",
+      });
+      setIsCreating(false);
+    }
+  };
 
   useEffect(() => {
     fetchProjects().then((data) => {
@@ -63,6 +83,7 @@ export default function Projects() {
   }, []);
 
   const filteredProjects = projects.filter((project) =>
+    project.status === "completed" &&
     project.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -74,19 +95,34 @@ export default function Projects() {
           <h1 className="text-2xl font-display font-bold">My Projects</h1>
           <p className="text-muted-foreground mt-1">Manage and view your film projects</p>
         </div>
-        <Button variant="hero" asChild className="w-full sm:w-auto transition-transform hover:scale-105 active:scale-95">
-          <Link to="/dashboard/create">
-            <PlusCircle className="h-4 w-4" />
-            Create New Film
-          </Link>
+        <Button
+          variant="hero"
+          onClick={handleCreateProject}
+          disabled={isCreating}
+          className="w-full sm:w-auto transition-transform hover:scale-105 active:scale-95"
+        >
+          {isCreating ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <PlusCircle className="h-4 w-4 mr-2" />
+          )}
+          Create New Film
         </Button>
       </div>
 
-
       {/* Create new card */}
-      <Card variant="interactive" className="border-dashed border-2 hover-lift card-glow-hover">
-        <Link to="/dashboard/create" className="focus-ring rounded-xl block">
-          <CardContent className="p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+      <Card
+        onClick={handleCreateProject}
+        variant="interactive"
+        className="border-dashed border-2 hover-lift card-glow-hover cursor-pointer"
+      >
+        <div className="focus-ring rounded-xl block h-full disabled:opacity-50" style={{ pointerEvents: isCreating ? 'none' : 'auto' }}>
+          <CardContent className="p-6 sm:p-8 flex flex-col items-center justify-center text-center h-full relative">
+            {isCreating ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm rounded-xl">
+                <Loader2 className="h-8 w-8 text-primary animate-spin" />
+              </div>
+            ) : null}
             <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 animate-glow-pulse">
               <Film className="h-7 w-7 sm:h-8 sm:w-8 text-primary" />
             </div>
@@ -95,7 +131,7 @@ export default function Projects() {
               Transform your story into a cinematic video with AI-powered scene generation
             </p>
           </CardContent>
-        </Link>
+        </div>
       </Card>
 
       {/* Search and filter */}
@@ -118,34 +154,40 @@ export default function Projects() {
       </div>
 
       {/* Projects grid */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      ) : filteredProjects.length === 0 ? (
-        searchQuery ? (
-          <EmptyState
-            title="No results found"
-            description={`No projects match "${searchQuery}". Try a different search term.`}
-          />
+      {
+        isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : filteredProjects.length === 0 ? (
+          searchQuery ? (
+            <EmptyState
+              title="No results found"
+              description={`No completed videos match "${searchQuery}".`}
+            />
+          ) : (
+            <EmptyState
+              title="Your Video Gallery"
+              description="Completed videos will appear here. Create your first film to get started."
+              icon={<Film className="h-10 w-10 text-muted-foreground/50" />}
+            />
+          )
         ) : (
-          <EmptyState {...emptyStates.projects} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {filteredProjects.map((project, index) => (
+              <div
+                key={project.id}
+                className="animate-fade-in opacity-0"
+                style={{ animationDelay: `${index * 0.1}s`, animationFillMode: "forwards" }}
+              >
+                <ProjectCard project={project} />
+              </div>
+            ))}
+          </div>
         )
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {filteredProjects.map((project, index) => (
-            <div
-              key={project.id}
-              className="animate-fade-in opacity-0"
-              style={{ animationDelay: `${index * 0.1}s`, animationFillMode: "forwards" }}
-            >
-              <ProjectCard project={project} />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      }
+    </div >
   );
 }
