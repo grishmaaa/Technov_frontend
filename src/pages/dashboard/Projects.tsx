@@ -171,7 +171,7 @@ export default function Projects() {
             <EmptyState
               title="Your Video Gallery"
               description="Completed videos will appear here. Create your first film to get started."
-              icon={<Film className="h-10 w-10 text-muted-foreground/50" />}
+              icon={Film}
             />
           )
         ) : (
