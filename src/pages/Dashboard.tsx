@@ -33,15 +33,20 @@ export default function Dashboard() {
     checkAccess();
   }, [location.pathname, navigate, toast]);
 
+  const isStudioRoute = location.pathname.includes('/dashboard/studio');
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col overflow-hidden">
       <Sidebar collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />
       <div className={cn(
-        "transition-all duration-300",
+        "transition-all duration-300 flex-1 flex flex-col w-full h-screen",
         sidebarCollapsed ? "lg:pl-16" : "lg:pl-64"
       )}>
         <TopBar />
-        <main className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+        <main className={cn(
+          "flex-1 overflow-hidden",
+          !isStudioRoute && "p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto overflow-y-auto w-full"
+        )}>
           <Outlet context={{ sidebarCollapsed }} />
         </main>
       </div>
