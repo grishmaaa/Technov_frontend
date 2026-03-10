@@ -210,8 +210,9 @@ export const usePipelineChat = (projectId: string) => {
                 })));
             }
         } catch (err: any) {
-            resolveLoadingMessage(loadingId, `Something went wrong: ${err.response?.data?.error || err.message}. Try again?`);
-            setError(err.message);
+            const errorMsg = err.response?.data?.details || err.response?.data?.error || err.message;
+            resolveLoadingMessage(loadingId, `Something went wrong: ${errorMsg}. Try again?`);
+            setError(errorMsg);
         } finally {
             setIsProcessing(false);
         }
