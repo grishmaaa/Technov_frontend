@@ -392,11 +392,11 @@ export const usePipelineChat = (projectId: string) => {
             const scene = scenes.find(s => s.id === sceneId);
             addAiMessage(`✅ Scene ${scene?.sceneNumber || ''} approved.`);
 
-            // Check if all approved
+            // Check if all approved — notify user but don't auto-trigger
+            // The UI shows a "Continue to Characters" button for explicit progression
             const updatedScenes = scenes.map(s => s.id === sceneId ? { ...s, approved: true } : s);
             if (updatedScenes.every(s => s.approved)) {
-                addAiMessage('All scenes approved! Let me generate character portraits now...');
-                await approveAllScenes();
+                addAiMessage('🎬 All scenes approved! Click **Continue to Characters** below to proceed.');
             }
         } catch (err: any) {
             setError(err.message);
