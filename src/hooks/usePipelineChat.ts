@@ -87,6 +87,7 @@ export const usePipelineChat = (projectId: string) => {
     const [scenes, setScenes] = useState<Scene[]>([]);
     const [characters, setCharacters] = useState<Character[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isHydrating, setIsHydrating] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const { socket } = useSocket();
@@ -96,7 +97,117 @@ export const usePipelineChat = (projectId: string) => {
         scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    // Listen for real-time updates via Socket.IO
+    // 1. Fetch project data and hydrate history on mount
+    useEffect(() => {
+        if (!projectId) return;
+
+        const loadProject = async () => {
+            setIsHydrating(true);
+            try {
+                const { data } = await api.get(`/projects/${projectId}`);
+
+                // Set core state
+                setScenes(data.scenes || []);
+                setCharacters(data.characters || []);
+                setStage(data.status?.toLowerCase() || 'idle');
+
+                // Reconstruct messages
+                const history: ChatMessage[] = [];
+                const baseTimestamp = new Date(data.created_at || Date.now());
+
+                // User's original script
+                if (data.story) {
+                    history.push({
+                        id: 'msg-original-story',
+                        role: 'user',
+                        text: data.story,
+                        timestamp: baseTimestamp
+                    });
+                }
+
+                // AI breakdown for scenes
+                if (data.scenes && data.scenes.length > 0) {
+                    history.push({
+                        id: 'msg-scenes-hydrated',
+                        role: 'ai',
+                        text: `Welcome back! Here's the cinematic breakdown for your script — ${data.scenes.length} scenes.`,
+                        timestamp: new Date(baseTimestamp.getTime() + 1000),
+                        scenes: data.scenes
+                    });
+                }
+
+                // AI breakdown for characters
+                if (data.characters && data.characters.length > 0) {
+                    history.push({
+                        id: 'msg-chars-hydrated',
+                        role: 'ai',
+                        text: `Character portraits have been generated for ${data.characters.length} characters.`,
+                        timestamp: new Date(baseTimestamp.getTime() + 2000),
+                        characters: data.characters
+                    });
+                }
+
+                // Storyboard frames
+                const frames = data.scenes
+                    .filter((s: Scene) => s.storyboardUrl)
+                    .map((s: Scene) => ({
+                        sceneId: s.id,
+                        url: s.storyboardUrl,
+                        approved: s.storyboardApproved
+                    }));
+
+                if (frames.length > 0) {
+                    history.push({
+                        id: 'msg-storyboard-hydrated',
+                        role: 'ai',
+                        text: "I've generated the storyboard frames. These serve as visual anchors for your AI video generations.",
+                        timestamp: new Date(baseTimestamp.getTime() + 3000),
+                        storyboardFrames: frames
+                    });
+                }
+
+                // Video clips
+                const clips = data.scenes
+                    .filter((s: Scene) => s.videoUrl)
+                    .map((s: Scene) => ({
+                        sceneId: s.id,
+                        url: s.videoUrl,
+                        sceneNumber: s.sceneNumber || (data.scenes.indexOf(s) + 1)
+                    }));
+
+                if (clips.length > 0) {
+                    history.push({
+                        id: 'msg-videos-hydrated',
+                        role: 'ai',
+                        text: "Your video generation progress so far:",
+                        timestamp: new Date(baseTimestamp.getTime() + 4000),
+                        videoClips: clips
+                    });
+                }
+
+                if (data.finalVideoUrl) {
+                    history.push({
+                        id: 'msg-final-hydrated',
+                        role: 'ai',
+                        text: "The final production is ready!",
+                        timestamp: new Date(baseTimestamp.getTime() + 5000),
+                        videoClips: [{ sceneId: 'final', url: data.finalVideoUrl, sceneNumber: 0 }]
+                    });
+                }
+
+                setMessages(history);
+            } catch (err: any) {
+                console.error("Failed to load project:", err);
+                setError("Project not found");
+            } finally {
+                setIsHydrating(false);
+            }
+        };
+
+        loadProject();
+    }, [projectId]);
+
+    // 2. Listen for real-time updates via Socket.IO
     useEffect(() => {
         if (!socket || !projectId) return;
 
@@ -479,6 +590,7 @@ export const usePipelineChat = (projectId: string) => {
         scenes,
         characters,
         isProcessing,
+        isHydrating,
         error,
         scrollRef,
         // Actions

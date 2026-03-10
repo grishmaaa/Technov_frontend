@@ -240,6 +240,7 @@ const ChatStudio: React.FC = () => {
         stage,
         scenes,
         isProcessing,
+        isHydrating,
         sendMessage,
         approveScene,
         approveCharacter,
@@ -301,7 +302,13 @@ const ChatStudio: React.FC = () => {
 
             {/* Message Thread */}
             <ScrollArea className="chat-studio__messages">
-                {messages.length === 0 && (
+                {isHydrating ? (
+                    <div className="chat-studio__loading">
+                        <Skeleton className="h-20 w-3/4 mb-4" />
+                        <Skeleton className="h-40 w-1/2 ml-auto mb-4" />
+                        <Skeleton className="h-20 w-3/4 mb-4" />
+                    </div>
+                ) : messages.length === 0 ? (
                     <div className="chat-studio__empty">
                         <Sparkles size={48} className="chat-studio__empty-icon" />
                         <h2>Your Cinematic Director</h2>
@@ -312,18 +319,18 @@ const ChatStudio: React.FC = () => {
                             <span>💬 Then we refine together</span>
                         </div>
                     </div>
+                ) : (
+                    messages.map(msg => (
+                        <ChatMessageBubble
+                            key={msg.id}
+                            message={msg}
+                            onApproveScene={approveScene}
+                            onApproveCharacter={approveCharacter}
+                            onRegenerateCharacter={(id) => regenerateCharacter(id)}
+                            onApproveStoryboard={approveStoryboardAndGenerate}
+                        />
+                    ))
                 )}
-
-                {messages.map(msg => (
-                    <ChatMessageBubble
-                        key={msg.id}
-                        message={msg}
-                        onApproveScene={approveScene}
-                        onApproveCharacter={approveCharacter}
-                        onRegenerateCharacter={(id) => regenerateCharacter(id)}
-                        onApproveStoryboard={approveStoryboardAndGenerate}
-                    />
-                ))}
                 <div ref={bottomRef} />
             </ScrollArea>
 
