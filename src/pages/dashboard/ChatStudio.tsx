@@ -256,6 +256,8 @@ const ChatStudio: React.FC = () => {
         isHydrating,
         sendMessage,
         approveScene,
+        approveAllScenes,
+        editScene,
         approveCharacter,
         regenerateCharacter,
         approveStoryboardAndGenerate,
@@ -380,7 +382,7 @@ const ChatStudio: React.FC = () => {
                         {stage === 'script-review' && scenes.length > 0 && scenes.every(s => s.approved) && (
                             <div className="col-span-full mt-8 p-4 bg-primary/10 rounded-lg flex justify-between items-center border border-primary/20">
                                 <span>All {scenes.length} scenes approved!</span>
-                                <Button onClick={() => sendMessage('all approved')}>
+                                <Button onClick={approveAllScenes} disabled={isProcessing}>
                                     Generate Characters <ChevronRight size={16} className="ml-2" />
                                 </Button>
                             </div>
