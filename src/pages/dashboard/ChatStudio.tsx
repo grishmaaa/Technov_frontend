@@ -16,8 +16,10 @@ import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Send, Film, Sparkles, Check, RefreshCw, Upload, Play, ChevronRight } from 'lucide-react';
+import { Send, Film, Sparkles, Check, RefreshCw, Upload, Play, ChevronRight, MessageSquare, Image as ImageIcon, Video, User } from 'lucide-react';
 import './ChatStudio.css';
+
+type EditorTab = 'script' | 'characters' | 'storyboard' | 'video';
 
 // --- Scene Card ---
 
@@ -238,6 +240,8 @@ const ChatMessageBubble: React.FC<{
 const ChatStudio: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();
     const [inputValue, setInputValue] = useState('');
+    const [editorTab, setEditorTab] = useState<EditorTab>('script');
+
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -246,6 +250,7 @@ const ChatStudio: React.FC = () => {
         projectTitle,
         stage,
         scenes,
+        characters,
         isProcessing,
         isHydrating,
         sendMessage,
@@ -254,6 +259,13 @@ const ChatStudio: React.FC = () => {
         regenerateCharacter,
         approveStoryboardAndGenerate,
     } = usePipelineChat(projectId || '');
+
+    // Automatically switch tabs based on pipeline progress
+    useEffect(() => {
+        if (stage === 'characters-generating' || stage === 'characters-review') setEditorTab('characters');
+        if (stage === 'storyboard-generating' || stage === 'storyboard-review') setEditorTab('storyboard');
+        if (stage === 'video-generating' || stage === 'complete') setEditorTab('video');
+    }, [stage]);
 
     // Auto-scroll
     useEffect(() => {
@@ -307,82 +319,182 @@ const ChatStudio: React.FC = () => {
 
     return (
         <div className="chat-studio">
-            {/* Header */}
-            <div className="chat-studio__header">
-                <Film size={20} />
-                <h1>{projectTitle}</h1>
+            {/* Top Navigation Pill */}
+            <div className="chat-studio__top-nav">
+                <div className="chat-studio__nav-pill">
+                    <button
+                        className={`nav-pill__item ${editorTab === 'script' ? 'active' : ''}`}
+                        onClick={() => setEditorTab('script')}
+                    >
+                        <Film size={16} /> Script
+                    </button>
+                    <button
+                        className={`nav-pill__item ${editorTab === 'characters' ? 'active' : ''}`}
+                        onClick={() => setEditorTab('characters')}
+                    >
+                        <User size={16} /> Characters
+                    </button>
+                    <button
+                        className={`nav-pill__item ${editorTab === 'storyboard' ? 'active' : ''}`}
+                        onClick={() => setEditorTab('storyboard')}
+                    >
+                        <ImageIcon size={16} /> Storyboard
+                    </button>
+                    <button
+                        className={`nav-pill__item ${editorTab === 'video' ? 'active' : ''}`}
+                        onClick={() => setEditorTab('video')}
+                    >
+                        <Video size={16} /> Video
+                    </button>
+                </div>
                 {stage !== 'idle' && (
-                    <Badge variant="outline" className="chat-studio__stage-badge">
+                    <Badge variant="outline" className="chat-studio__stage-badge absolute right-6 top-6">
                         {stage.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                     </Badge>
                 )}
             </div>
 
-            {/* Message Thread */}
-            <ScrollArea className="chat-studio__messages">
-                {isHydrating ? (
-                    <div className="chat-studio__loading">
-                        <Skeleton className="h-20 w-3/4 mb-4" />
-                        <Skeleton className="h-40 w-1/2 ml-auto mb-4" />
-                        <Skeleton className="h-20 w-3/4 mb-4" />
-                    </div>
-                ) : messages.length === 0 ? (
-                    <div className="chat-studio__empty">
-                        <Sparkles size={48} className="chat-studio__empty-icon" />
-                        <h2>Your Cinematic Director</h2>
-                        <p>Paste your script below. I'll transform it into a cinematic production plan — scene by scene, shot by shot.</p>
-                        <div className="chat-studio__hints">
-                            <span>📝 Full scripts work best</span>
-                            <span>🎬 I'll add camera, lighting, mood</span>
-                            <span>💬 Then we refine together</span>
-                        </div>
-                    </div>
-                ) : (
-                    messages.map(msg => (
-                        <ChatMessageBubble
-                            key={msg.id}
-                            message={msg}
-                            onApproveScene={approveScene}
-                            onEditScene={handleEditScene}
-                            onApproveCharacter={approveCharacter}
-                            onRegenerateCharacter={(id) => regenerateCharacter(id)}
-                            onApproveStoryboard={approveStoryboardAndGenerate}
-                        />
-                    ))
-                )}
-                <div ref={bottomRef} />
-            </ScrollArea>
+            {/* Main Background Canvas */}
+            <div className="chat-studio__canvas pb-48 px-6 pt-24 overflow-y-auto w-full h-full flex flex-col items-center">
 
-            {/* Approve All bar (shown when all scenes are individually approved) */}
-            {stage === 'script-review' && scenes.length > 0 && scenes.every(s => s.approved) && (
-                <div className="chat-studio__approve-bar">
-                    <span>All {scenes.length} scenes approved</span>
-                    <Button onClick={() => sendMessage('all approved')}>
-                        <ChevronRight size={14} /> Continue to Characters
+                {editorTab === 'script' && (
+                    <div className="canvas-content max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {scenes.length === 0 ? (
+                            <div className="col-span-full text-center text-muted-foreground mt-20">
+                                <Sparkles size={48} className="mx-auto mb-4 opacity-20" />
+                                <h2>Your Cinematic Director</h2>
+                                <p>Describe your story in the chat below to begin building scenes.</p>
+                            </div>
+                        ) : (
+                            scenes.map(scene => (
+                                <SceneCard
+                                    key={scene.id}
+                                    scene={scene}
+                                    onApprove={approveScene}
+                                    onEdit={handleEditScene}
+                                />
+                            ))
+                        )}
+                        {/* Approve All bar for Script */}
+                        {stage === 'script-review' && scenes.length > 0 && scenes.every(s => s.approved) && (
+                            <div className="col-span-full mt-8 p-4 bg-primary/10 rounded-lg flex justify-between items-center border border-primary/20">
+                                <span>All {scenes.length} scenes approved!</span>
+                                <Button onClick={() => sendMessage('all approved')}>
+                                    Generate Characters <ChevronRight size={16} className="ml-2" />
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {editorTab === 'characters' && (
+                    <div className="canvas-content max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {characters.length === 0 ? (
+                            <div className="col-span-full text-center text-muted-foreground mt-20">
+                                <p>Characters will appear here once the script is approved.</p>
+                            </div>
+                        ) : (
+                            characters.map(char => (
+                                <CharacterCard
+                                    key={char.id}
+                                    character={char}
+                                    onApprove={approveCharacter}
+                                    onRegenerate={(id) => regenerateCharacter(id)}
+                                />
+                            ))
+                        )}
+                    </div>
+                )}
+
+                {editorTab === 'storyboard' && (
+                    <div className="canvas-content max-w-5xl w-full">
+                        {scenes.filter(s => s.storyboardUrl).length === 0 ? (
+                            <div className="text-center text-muted-foreground mt-20">
+                                <p>Storyboards will appear here once generated.</p>
+                            </div>
+                        ) : (
+                            <StoryboardStrip
+                                frames={scenes.filter(s => s.storyboardUrl).map(s => ({
+                                    sceneId: s.id,
+                                    url: s.storyboardUrl!,
+                                    approved: s.storyboardApproved || false
+                                }))}
+                                onApproveAll={approveStoryboardAndGenerate}
+                            />
+                        )}
+                    </div>
+                )}
+
+                {editorTab === 'video' && (
+                    <div className="canvas-content max-w-4xl w-full flex flex-col gap-6">
+                        {scenes.filter(s => s.videoUrl).length === 0 && stage !== 'complete' ? (
+                            <div className="text-center text-muted-foreground mt-20">
+                                <p>Video clips will stream here as they render...</p>
+                            </div>
+                        ) : (
+                            <>
+                                {stage === 'complete' && scenes.filter(s => s.videoUrl).length > 1 && (
+                                    <div className="col-span-full mb-8">
+                                        <h3 className="text-xl font-bold mb-4">Final Master</h3>
+                                        <VideoClipCard url={scenes[scenes.length - 1].videoUrl!} sceneNumber={0} />
+                                    </div>
+                                )}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {scenes.filter(s => s.videoUrl).map(s => (
+                                        <VideoClipCard
+                                            key={s.id}
+                                            url={s.videoUrl!}
+                                            sceneNumber={s.sceneNumber}
+                                        />
+                                    ))}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Floating Command Island */}
+            <div className="chat-studio__island">
+                {/* Collapsed message view could go here, for now it's always open but bounds constrained */}
+                <ScrollArea className="chat-studio__messages">
+                    {isHydrating ? (
+                        <div className="chat-studio__loading p-4">
+                            <Skeleton className="h-10 w-3/4 mb-4" />
+                            <Skeleton className="h-16 w-1/2 ml-auto" />
+                        </div>
+                    ) : (
+                        messages.map(msg => (
+                            <ChatMessageBubble
+                                key={msg.id}
+                                message={msg}
+                            />
+                        ))
+                    )}
+                    <div ref={bottomRef} />
+                </ScrollArea>
+
+                {/* Input Area */}
+                <div className="chat-studio__input-area">
+                    <Textarea
+                        ref={textareaRef}
+                        value={inputValue}
+                        onChange={(e) => setInputValue(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder={getPlaceholder()}
+                        disabled={isProcessing || stage === 'video-generating'}
+                        className="chat-studio__textarea"
+                        rows={1}
+                    />
+                    <Button
+                        onClick={handleSend}
+                        disabled={!inputValue.trim() || isProcessing}
+                        className="chat-studio__send-btn"
+                        size="icon"
+                    >
+                        <Send size={18} />
                     </Button>
                 </div>
-            )}
-
-            {/* Input Bar */}
-            <div className="chat-studio__input-bar">
-                <Textarea
-                    ref={textareaRef}
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={getPlaceholder()}
-                    disabled={isProcessing || stage === 'video-generating'}
-                    className="chat-studio__textarea"
-                    rows={1}
-                />
-                <Button
-                    onClick={handleSend}
-                    disabled={!inputValue.trim() || isProcessing}
-                    className="chat-studio__send-btn"
-                    size="icon"
-                >
-                    <Send size={18} />
-                </Button>
             </div>
         </div>
     );

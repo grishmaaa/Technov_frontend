@@ -24,6 +24,8 @@ export type PipelineStage =
     | 'storyboard-generating'
     | 'storyboard-review'
     | 'video-generating'
+    | 'post-processing' // Assembling video
+    | 'editor'          // Stage 6 UI state for the Video Agent
     | 'complete';
 
 export interface Scene {
@@ -73,6 +75,8 @@ export interface PipelineChatState {
     projectId: string | null;
     scenes: Scene[];
     characters: Character[];
+    worldLock?: string;
+    characterLock?: string;
     isProcessing: boolean;
     error: string | null;
 }
@@ -90,6 +94,8 @@ export const usePipelineChat = (projectId: string) => {
     const [stage, setStage] = useState<PipelineStage>('idle');
     const [scenes, setScenes] = useState<Scene[]>([]);
     const [characters, setCharacters] = useState<Character[]>([]);
+    const [worldLock, setWorldLock] = useState<string | undefined>(undefined);
+    const [characterLock, setCharacterLock] = useState<string | undefined>(undefined);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isHydrating, setIsHydrating] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -114,13 +120,31 @@ export const usePipelineChat = (projectId: string) => {
                 setProjectTitle(data.title || 'Studio');
                 setScenes(data.scenes || []);
                 setCharacters(data.characters || []);
+                setWorldLock(data.metadata?.worldLock);
+                setCharacterLock(data.metadata?.characterLock);
 
                 // Map DB states to UI stages
                 const dbState = data.state?.toUpperCase();
-                if (!dbState || dbState === 'CREATED') {
-                    setStage('idle');
+                if (!dbState || dbState === 'CREATED' || dbState === 'DRAFT') {
+                    setStage('ideation');
+                } else if (dbState === 'SCRIPT_GENERATED' || dbState === 'SCRIPT_REVIEW') {
+                    setStage('script-review');
+                } else if (dbState === 'SCENES_GENERATED' || dbState === 'CHARACTERS_GENERATING') {
+                    setStage('characters-generating');
+                } else if (dbState === 'CHARACTERS_TO_REVIEW') {
+                    setStage('characters-review');
+                } else if (dbState === 'CHARACTERS_APPROVED' || dbState === 'STORYBOARD_GENERATING') {
+                    setStage('storyboard-generating');
+                } else if (dbState === 'STORYBOARD_GENERATED' || dbState === 'STORYBOARD_REVIEW') {
+                    setStage('storyboard-review');
+                } else if (dbState === 'STORYBOARD_APPROVED' || dbState === 'VIDEO_GENERATION') {
+                    setStage('video-generating');
+                } else if (dbState === 'POST_PROCESSING') {
+                    setStage('post-processing');
+                } else if (dbState === 'COMPLETED' || dbState === 'COMPLETE') {
+                    setStage('editor'); // The Video Agent stage
                 } else {
-                    setStage(dbState.toLowerCase() as PipelineStage);
+                    setStage('script-review');
                 }
 
                 // Reconstruct messages
@@ -362,9 +386,10 @@ export const usePipelineChat = (projectId: string) => {
             );
 
             // Update title from AI response and notify sidebar
-            if (data.title) {
-                setProjectTitle(data.title);
-            }
+            if (data.title) setProjectTitle(data.title);
+            if (data.worldLock) setWorldLock(data.worldLock);
+            if (data.characterLock) setCharacterLock(data.characterLock);
+
             eventBus.publish(EVENTS.PROJECT_UPDATED);
 
             // If characters were extracted, store them
