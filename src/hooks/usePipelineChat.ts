@@ -16,6 +16,7 @@ import { eventBus, EVENTS } from '@/lib/events';
 export type MessageRole = 'user' | 'ai' | 'system';
 export type PipelineStage =
     | 'idle'
+    | 'ideation'
     | 'script-generating'
     | 'script-review'
     | 'characters-generating'
@@ -293,6 +294,43 @@ export const usePipelineChat = (projectId: string) => {
     }, []);
 
     // --- Pipeline Actions ---
+
+    /**
+     * Stage 0: Conversational Ideation
+     * Submits current chat history to let the AI help outline the script.
+     */
+    const developIdea = useCallback(async (text: string) => {
+        // Construct history from current state + the new message
+        const chatHistory = messages
+            .filter(m => !m.isLoading && !m.text.includes("I'm here to help"))
+            .map(m => ({
+                role: m.role === 'user' ? 'user' : 'ai',
+                text: m.text,
+            }));
+        chatHistory.push({ role: 'user', text });
+
+        addUserMessage(text);
+        setStage('ideation');
+        setIsProcessing(true);
+        setError(null);
+
+        const loadingId = addLoadingMessage();
+
+        try {
+            const { data } = await api.post(`/pipeline/projects/${projectId}/develop`, {
+                chatHistory,
+            });
+
+            resolveLoadingMessage(loadingId, data.text);
+        } catch (err: any) {
+            console.error('Failed to develop idea:', err);
+            const errorMessage = err.response?.data?.error || 'Failed to process idea';
+            setError(errorMessage);
+            resolveLoadingMessage(loadingId, `Error: ${errorMessage}. Please try again.`);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, messages, addUserMessage, addLoadingMessage, resolveLoadingMessage]);
 
     /**
      * Stage 1: Submit full script for cinematic translation.
@@ -591,16 +629,29 @@ export const usePipelineChat = (projectId: string) => {
             }
         }
 
-        // Default: treat as initial script submission or general chat
-        // IF stage is idle OR the message is a long script block (>100 chars), trigger submission
-        if (stage === 'idle' || trimmed.length > 100) {
-            await submitScript(trimmed);
-        } else {
-            // General conversational message — just add to chat
-            addUserMessage(trimmed);
-            addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @character [name] to regenerate a character portrait. If you want to start a new script, just paste it here (min 100 characters).");
+        // Stage 0 / 1 routing: Ideation vs Cinematic Generation
+        if (stage === 'idle' || stage === 'ideation') {
+            if (trimmed.length > 500) {
+                // It's long enough to be an actual script/outline. Launch Stage 1.
+                await submitScript(trimmed);
+            } else if (trimmed.toLowerCase().includes('generate scenes') || trimmed.toLowerCase().includes('generate script')) {
+                // Explicit command to transition to Stage 1 using the chat history
+                const aiDrafts = messages.filter(m => m.role === 'ai' && !m.isLoading && !m.text.includes("I'm here to help"));
+                const lastDraft = aiDrafts.length > 0 ? aiDrafts[aiDrafts.length - 1].text : trimmed;
+
+                addUserMessage(trimmed);
+                await submitScript(lastDraft);
+            } else {
+                // Short idea or conversational reply -> Stage 0 ideation
+                await developIdea(trimmed);
+            }
+            return;
         }
-    }, [stage, scenes, characters, submitScript, editScene, regenerateCharacter, addUserMessage, addAiMessage]);
+
+        // General conversational fallback
+        addUserMessage(trimmed);
+        addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @character [name] to regenerate a character portrait. If you haven't yet, paste a script or chat with me to develop an idea.");
+    }, [stage, scenes, characters, messages, submitScript, developIdea, editScene, regenerateCharacter, addUserMessage, addAiMessage]);
 
     return {
         messages,
