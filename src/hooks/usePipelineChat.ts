@@ -642,12 +642,24 @@ export const usePipelineChat = (projectId: string) => {
             }
         }
 
-        // Detect @character mentions for regeneration
-        const charMatch = trimmed.match(/@character\s+(.+?)(?:\s+(.*))?$/i);
+        // Detect @char mentions for regeneration (supports name or index like @char 1, @char1, @character Name)
+        const charMatch = trimmed.match(/@char(?:acter)?\s*([a-zA-Z0-9_\-]+)(?:\s+(.*))?/i);
         if (charMatch && stage === 'characters-review') {
-            const charName = charMatch[1].trim();
+            const target = charMatch[1].trim();
             const instruction = charMatch[2]?.trim();
-            const char = characters.find(c => c.name.toLowerCase().includes(charName.toLowerCase()));
+
+            let char;
+            // First check if target is a number (e.g. @char1 or @char 1)
+            if (/^\d+$/.test(target)) {
+                const idx = parseInt(target, 10) - 1;
+                if (idx >= 0 && idx < characters.length) {
+                    char = characters[idx];
+                }
+            } else {
+                // Fallback to searching by name
+                char = characters.find(c => c.name.toLowerCase().includes(target.toLowerCase()));
+            }
+
             if (char) {
                 await regenerateCharacter(char.id, instruction);
                 return;
@@ -675,7 +687,7 @@ export const usePipelineChat = (projectId: string) => {
 
         // General conversational fallback
         addUserMessage(trimmed);
-        addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @character [name] to regenerate a character portrait. If you haven't yet, paste a script or chat with me to develop an idea.");
+        addAiMessage("I'm here to help! Use @scene [number] to edit a specific scene, or @char [number] to regenerate a character portrait. If you haven't yet, paste a script or chat with me to develop an idea.");
     }, [stage, scenes, characters, messages, submitScript, developIdea, editScene, regenerateCharacter, addUserMessage, addAiMessage]);
 
     return {

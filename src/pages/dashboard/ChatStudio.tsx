@@ -312,7 +312,7 @@ const ChatStudio: React.FC = () => {
         switch (stage) {
             case 'idle': return 'Paste your script or describe your story...';
             case 'script-review': return 'Type @scene [number] to edit a scene, or approve scenes above...';
-            case 'characters-review': return 'Type @character [name] to regenerate, or approve characters above...';
+            case 'characters-review': return 'Type @char [number] or [name] to edit, or approve characters above...';
             case 'storyboard-review': return 'Review storyboard frames above and approve to start video generation...';
             case 'video-generating': return 'Video generation in progress — clips will appear as they finish...';
             case 'complete': return 'Your video is ready! 🎬';
