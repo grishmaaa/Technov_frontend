@@ -475,7 +475,7 @@ const ChatStudio: React.FC = () => {
                 </ScrollArea>
 
                 {/* Input Area */}
-                <div className="chat-studio__input-area">
+                <div className="chat-studio__input-bar">
                     <Textarea
                         ref={textareaRef}
                         value={inputValue}
