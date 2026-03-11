@@ -745,9 +745,13 @@
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.chat-studio__island--minimized {
-    transform: translateX(-50%) translateY(calc(100% - 100px));
-    /* Leaves input bar visible */
+
+.chat-studio__island--minimized .chat-studio__messages {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    overflow: hidden;
 }
 
 .chat-studio__island-toggle {
@@ -773,6 +777,7 @@
     /* Constrain height */
     padding: 20px 24px 0;
     margin-bottom: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .chat-studio__island .chat-message {
