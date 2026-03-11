@@ -457,52 +457,65 @@ const ChatStudio: React.FC = () => {
 
             {/* Floating Command Island */}
             <div className={`chat-studio__island ${isMinimized ? 'chat-studio__island--minimized' : ''}`}>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="chat-studio__island-toggle"
-                    onClick={() => setIsMinimized(!isMinimized)}
-                >
-                    {isMinimized ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                </Button>
+                {!isMinimized && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="chat-studio__island-toggle"
+                        onClick={() => setIsMinimized(true)}
+                    >
+                        <ChevronDown size={20} />
+                    </Button>
+                )}
 
-                {/* Collapsed message view could go here, for now it's always open but bounds constrained */}
-                <ScrollArea className="chat-studio__messages">
-                    {isHydrating ? (
-                        <div className="chat-studio__loading p-4">
-                            <Skeleton className="h-10 w-3/4 mb-4" />
-                            <Skeleton className="h-16 w-1/2 ml-auto" />
-                        </div>
-                    ) : (
-                        messages.map(msg => (
-                            <ChatMessageBubble
-                                key={msg.id}
-                                message={msg}
-                            />
-                        ))
-                    )}
-                    <div ref={bottomRef} />
-                </ScrollArea>
+                {!isMinimized && (
+                    <ScrollArea className="chat-studio__messages">
+                        {isHydrating ? (
+                            <div className="chat-studio__loading p-4">
+                                <Skeleton className="h-10 w-3/4 mb-4" />
+                                <Skeleton className="h-16 w-1/2 ml-auto" />
+                            </div>
+                        ) : (
+                            messages.map(msg => (
+                                <ChatMessageBubble
+                                    key={msg.id}
+                                    message={msg}
+                                />
+                            ))
+                        )}
+                        <div ref={bottomRef} />
+                    </ScrollArea>
+                )}
 
                 {/* Input Area */}
-                <div className="chat-studio__input-bar">
+                <div
+                    className="chat-studio__input-bar"
+                    onClick={() => isMinimized && setIsMinimized(false)}
+                >
+                    {isMinimized && (
+                        <div
+                            className="absolute inset-0 z-10 cursor-pointer hover:bg-white/5 transition-colors rounded-3xl"
+                            onClick={(e) => { e.stopPropagation(); setIsMinimized(false); }}
+                        />
+                    )}
                     <Textarea
                         ref={textareaRef}
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder={getPlaceholder()}
+                        placeholder={isMinimized ? "Click anywhere here to expand chat..." : getPlaceholder()}
                         disabled={isProcessing || stage === 'video-generating'}
                         className="chat-studio__textarea"
                         rows={1}
                     />
                     <Button
-                        onClick={handleSend}
-                        disabled={!inputValue.trim() || isProcessing}
+                        onClick={isMinimized ? () => setIsMinimized(false) : handleSend}
+                        disabled={(!inputValue.trim() || isProcessing) && !isMinimized}
                         className="chat-studio__send-btn"
                         size="icon"
+                        style={{ zIndex: 20 }}
                     >
-                        <Send size={18} />
+                        {isMinimized ? <ChevronUp size={18} /> : <Send size={18} />}
                     </Button>
                 </div>
             </div>

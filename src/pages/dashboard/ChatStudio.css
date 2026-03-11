@@ -745,6 +745,17 @@
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.chat-studio__island--minimized {
+    border-radius: 36px;
+    background: rgba(10, 10, 15, 0.85);
+}
+
+.chat-studio__island--minimized .chat-studio__input-bar {
+    border-top: none;
+    padding: 20px 24px;
+    background: transparent;
+    backdrop-filter: none;
+}
 
 .chat-studio__island--minimized .chat-studio__messages {
     max-height: 0;
