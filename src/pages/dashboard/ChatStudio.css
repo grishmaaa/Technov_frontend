@@ -742,6 +742,29 @@
     border-radius: 28px;
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
     overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chat-studio__island--minimized {
+    transform: translateX(-50%) translateY(calc(100% - 100px));
+    /* Leaves input bar visible */
+}
+
+.chat-studio__island-toggle {
+    position: absolute;
+    top: 8px;
+    right: 16px;
+    z-index: 10;
+    color: hsl(215 20% 65%);
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chat-studio__island-toggle:hover {
+    color: hsl(210 40% 98%);
+    background: rgba(255, 255, 255, 0.1);
 }
 
 /* Override existing classes for the island context */

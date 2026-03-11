@@ -16,7 +16,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Send, Film, Sparkles, Check, RefreshCw, Upload, Play, ChevronRight, MessageSquare, Image as ImageIcon, Video, User } from 'lucide-react';
+import { Send, Film, Sparkles, Check, RefreshCw, Upload, Play, ChevronRight, MessageSquare, Image as ImageIcon, Video, User, ChevronUp, ChevronDown } from 'lucide-react';
 import './ChatStudio.css';
 
 type EditorTab = 'script' | 'characters' | 'storyboard' | 'video';
@@ -241,6 +241,7 @@ const ChatStudio: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();
     const [inputValue, setInputValue] = useState('');
     const [editorTab, setEditorTab] = useState<EditorTab>('script');
+    const [isMinimized, setIsMinimized] = useState(false);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
@@ -455,7 +456,16 @@ const ChatStudio: React.FC = () => {
             </div>
 
             {/* Floating Command Island */}
-            <div className="chat-studio__island">
+            <div className={`chat-studio__island ${isMinimized ? 'chat-studio__island--minimized' : ''}`}>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="chat-studio__island-toggle"
+                    onClick={() => setIsMinimized(!isMinimized)}
+                >
+                    {isMinimized ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                </Button>
+
                 {/* Collapsed message view could go here, for now it's always open but bounds constrained */}
                 <ScrollArea className="chat-studio__messages">
                     {isHydrating ? (
