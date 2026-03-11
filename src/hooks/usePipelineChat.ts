@@ -131,7 +131,7 @@ export const usePipelineChat = (projectId: string) => {
                     setStage('script-review');
                 } else if (dbState === 'SCENES_GENERATED' || dbState === 'CHARACTERS_GENERATING') {
                     setStage('characters-generating');
-                } else if (dbState === 'CHARACTERS_TO_REVIEW') {
+                } else if (dbState === 'CHARACTERS_TO_REVIEW' || dbState === 'CHARACTERS_GENERATED') {
                     setStage('characters-review');
                 } else if (dbState === 'CHARACTERS_APPROVED' || dbState === 'STORYBOARD_GENERATING') {
                     setStage('storyboard-generating');
