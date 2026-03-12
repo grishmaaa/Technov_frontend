@@ -155,12 +155,14 @@ const TypingIndicator: React.FC = () => (
 const ChatMessageBubble: React.FC<{
     message: ChatMessageType;
     onApproveScene?: (id: string) => void;
+    onApproveAllScenes?: () => void;
     onEditScene?: (sceneId: string, sceneNumber: number) => void;
     onApproveCharacter?: (id: string) => void;
     onRegenerateCharacter?: (id: string) => void;
     onApproveStoryboard?: () => void;
-}> = ({ message, onApproveScene, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveStoryboard }) => {
+}> = ({ message, onApproveScene, onApproveAllScenes, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveStoryboard }) => {
     const isUser = message.role === 'user';
+    const hasUnapprovedScenes = message.scenes?.some(s => !s.approved);
 
     return (
         <div className={`chat-message ${isUser ? 'chat-message--user' : 'chat-message--ai'}`}>
@@ -187,6 +189,11 @@ const ChatMessageBubble: React.FC<{
                                         onEdit={onEditScene}
                                     />
                                 ))}
+                                {onApproveAllScenes && hasUnapprovedScenes && (
+                                    <Button className="mt-4 w-full" onClick={onApproveAllScenes}>
+                                        <Check size={14} className="mr-2" /> Approve All Scenes
+                                    </Button>
+                                )}
                             </div>
                         )}
 
@@ -482,6 +489,12 @@ const ChatStudio: React.FC = () => {
                                 <ChatMessageBubble
                                     key={msg.id}
                                     message={msg}
+                                    onApproveScene={approveScene}
+                                    onApproveAllScenes={approveAllScenes}
+                                    onEditScene={handleEditScene}
+                                    onApproveCharacter={approveCharacter}
+                                    onRegenerateCharacter={regenerateCharacter}
+                                    onApproveStoryboard={approveStoryboardAndGenerate}
                                 />
                             ))
                         )}
