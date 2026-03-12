@@ -461,16 +461,15 @@
 }
 
 .storyboard-strip__frames {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 12px;
-    scroll-behavior: smooth;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    width: 100%;
 }
 
 .storyboard-strip__frame {
     flex-shrink: 0;
-    width: 200px;
+    width: 100%;
     border-radius: 12px;
     overflow: hidden;
     background: rgba(255, 255, 255, 0.02);
