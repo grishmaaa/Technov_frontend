@@ -39,7 +39,7 @@ export default function Subscription() {
   const plans = [
     {
       id: "free",
-      name: "Free",
+      name: "Trial",
       price: "$0",
       period: "",
       description: "Get started for free",
@@ -52,43 +52,17 @@ export default function Subscription() {
       current: currentPlan === "free",
     },
     {
-      id: "basic",
-      name: "Basic",
-      price: "$176",
-      period: "",
-      description: "",
-      features: [
-        "240 total seconds/credits",
-        "8 sec per video",
-        "4K quality",
-      ],
-      current: currentPlan === "basic",
-    },
-    {
       id: "pro",
-      name: "Pro",
+      name: "Standard",
       price: "$495",
       period: "",
-      description: "",
+      description: "Unlock full power",
       features: [
         "900 total seconds/credits",
         "Customizable up to 30 sec/video",
         "4K quality",
       ],
       current: currentPlan === "pro",
-    },
-    {
-      id: "elite",
-      name: "Elite",
-      price: "$505",
-      period: "",
-      description: "",
-      features: [
-        "1800 total seconds/credits",
-        "Customizable up to 60 sec/video",
-        "4K quality",
-      ],
-      current: currentPlan === "elite",
     },
   ];
 
@@ -281,7 +255,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {(currentPlan || "free").charAt(0).toUpperCase() + (currentPlan || "free").slice(1)} Plan
+                  {currentPlan === "free" ? "Trial" : (currentPlan === "pro" ? "Standard" : (currentPlan === "custom" ? "Custom" : currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)))} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
@@ -292,7 +266,7 @@ export default function Subscription() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === "free" ? "$0" : (currentPlan === "basic" ? "$176" : (currentPlan === "pro" ? "$495" : (currentPlan === "custom" ? "Custom" : "$505")))}
+                  {currentPlan === "free" ? "$0" : (currentPlan === "pro" ? "$495" : (currentPlan === "custom" ? "Custom" : "$505"))}
                 </div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>

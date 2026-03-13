@@ -6,7 +6,7 @@ import useEmblaCarousel from "embla-carousel-react";
 
 const plans = [
   {
-    name: "Free",
+    name: "Trial",
     price: "$0",
     period: "",
     description: "For trying out the platform",
@@ -23,24 +23,7 @@ const plans = [
     demoPrompt: "A cozy mountain cabin with smoke rising from the chimney at dusk.",
   },
   {
-    name: "Starter",
-    price: "$176",
-    period: "",
-    description: "For casual creators",
-    features: [
-      "Kling v2.6 Video Engine",
-      "Flux Schnell Storyboards",
-      "Gemini Flash Lite Direction",
-      "1080p export quality",
-      "Up to 30 second durations",
-    ],
-    cta: "Start Basic",
-    popular: false,
-    demoVideo: "/base.mp4",
-    demoPrompt: "A noir detective with a distinct cybernetic gold arm is investigating a crime scene in a rainy, neon-lit alleyway...",
-  },
-  {
-    name: "Pro",
+    name: "Standard",
     price: "$495",
     period: "",
     description: "For dedicated storytellers",
@@ -51,27 +34,10 @@ const plans = [
       "4K export quality",
       "Up to 60 second durations",
     ],
-    cta: "Go Pro",
+    cta: "Go Standard",
     popular: true,
     demoVideo: "/pro.mp4",
     demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light...",
-  },
-  {
-    name: "Studio",
-    price: "$505",
-    period: "",
-    description: "For professional studios",
-    features: [
-      "Seedance 2.0 Cinematic Engine",
-      "Flux Pro v1.1 Storyboards",
-      "Gemini Pro 3.1 Script & Edits",
-      "4K export quality",
-      "Up to 120 second durations",
-    ],
-    cta: "Go Studio",
-    popular: false,
-    demoVideo: "/elite.mp4",
-    demoPrompt: "In the misty morning pine forest, sunlight slips through branches like thin gold, birds erupt in warning calls...",
   },
   {
     name: "Custom",
@@ -278,7 +244,7 @@ export function Pricing() {
           <p className="text-sm uppercase tracking-widest text-muted-foreground font-medium">Quality Benchmarks</p>
         </div>
         <div id="demo" className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto" style={{ perspective: "1000px" }}>
-          {plans.filter(p => ["Starter", "Pro", "Studio"].includes(p.name)).map((plan) => (
+          {plans.filter(p => ["Standard"].includes(p.name)).map((plan) => (
             <BenchmarkCard key={`${plan.name}-demo`} plan={plan} />
           ))}
         </div>

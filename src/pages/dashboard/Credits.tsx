@@ -35,9 +35,10 @@ export default function Credits() {
       const response = await api.get('/auth/me');
       const user = response.data;
 
-      // Fixed limits based on plan (User requested 150 for denominator)
-      const fastLimit = user.plan === 'elite' ? 500 : 150;
-      const qualityLimit = user.plan === 'elite' ? 120 : 30;
+      // Fixed limits based on plan
+      const isAdvanced = user.plan === 'pro' || user.plan === 'elite' || user.plan === 'custom';
+      const fastLimit = isAdvanced ? 500 : 150;
+      const qualityLimit = isAdvanced ? 120 : 30;
 
       setCredits({
         fast: { available: user.credits, limit: fastLimit },

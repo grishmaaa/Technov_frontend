@@ -48,8 +48,8 @@ export default function CreateFilm() {
   const [userPlan, setUserPlan] = useState<"free" | "base" | "pro" | "elite" | "custom" | null>(null);
   const [isPlanLoading, setIsPlanLoading] = useState(true);
   const isProUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (credits >= 10);
-  const isEliteUser = userPlan === 'elite' || userPlan === 'custom' || (credits >= 50);
-  const isBaseUser = userPlan === 'base' || userPlan === 'custom' || (userPlan === 'free' && credits > 0);
+  const isEliteUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (credits >= 50);
+  const isBaseUser = userPlan === 'base' || userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (userPlan === 'free' && credits > 0);
   const [scenes, setScenes] = useState<Scene[]>([]);
 
   // Check user's plan on component mount
