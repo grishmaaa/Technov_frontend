@@ -39,28 +39,29 @@ export default function Subscription() {
   const plans = [
     {
       id: "free",
-      name: "Trial",
+      name: "Free",
       price: "$0",
       period: "",
       description: "Get started for free",
       features: [
-        "3 free video generations",
+        "1 free video generation",
+        "Kling v3 Engine",
         "720p export quality",
-        "Basic scene editing",
-        "Community support",
+        "Up to 60 second durations",
       ],
       current: currentPlan === "free",
     },
     {
       id: "pro",
       name: "Standard",
-      price: "$495",
+      price: "$89",
       period: "",
       description: "Unlock full power",
       features: [
-        "900 total seconds/credits",
-        "Customizable up to 30 sec/video",
-        "4K quality",
+        "Total 300 sec of creation available",
+        "Kling v3.0 Professional Engine",
+        "4K export quality",
+        "Up to 60 second per project",
       ],
       current: currentPlan === "pro",
     },
@@ -255,7 +256,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {currentPlan === "free" ? "Trial" : (currentPlan === "pro" ? "Standard" : (currentPlan === "custom" ? "Custom" : currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)))} Plan
+                  {currentPlan === "free" ? "Free" : (currentPlan === "custom" ? "Custom" : "Standard")} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
@@ -266,7 +267,7 @@ export default function Subscription() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === "free" ? "$0" : (currentPlan === "pro" ? "$495" : (currentPlan === "custom" ? "Custom" : "$505"))}
+                  {currentPlan === "free" ? "$0" : (currentPlan === "custom" ? "Custom" : "$89")}
                 </div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>

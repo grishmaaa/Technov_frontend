@@ -45,8 +45,8 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
   const { toast } = useToast();
   const allNavItems = isAdmin ? [...navItems, ...adminItems] : navItems;
 
-  const [userPlan, setUserPlan] = useState<string>("Basic");
-  const [planFeatures, setPlanFeatures] = useState<string>("30 Fast renders/mo");
+  const [userPlan, setUserPlan] = useState<string>("Free");
+  const [planFeatures, setPlanFeatures] = useState<string>("1 Free video generation");
   const [isCreating, setIsCreating] = useState(false);
   const [recentProjects, setRecentProjects] = useState<{ id: string; title: string }[]>([]);
 
@@ -77,8 +77,8 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
         ]);
 
         const plan = userRes.data.plan;
-        setUserPlan(plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : "Basic");
-        setPlanFeatures(plan === 'elite' ? "Unlimited 4K renders" : (plan === 'pro' ? "30 Quality videos/mo" : "30 Fast renders/mo"));
+        setUserPlan(plan === 'free' ? "Free" : (plan === 'custom' ? "Custom" : "Standard"));
+        setPlanFeatures(plan === 'free' ? "1 Free video generation" : "300 total seconds/credits");
 
         // Show all recent projects in sidebar
         if (projectsRes.data && Array.isArray(projectsRes.data)) {

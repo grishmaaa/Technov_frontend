@@ -29,7 +29,7 @@ export function TopBar() {
       const res = await api.get('/auth/me');
       setUser(res.data);
       setCredits(res.data.credits);
-      setQualityCredits(res.data.plan === 'elite' ? 120 : (res.data.plan === 'pro' ? 30 : 0));
+      setQualityCredits((res.data.plan === 'pro' || res.data.plan === 'elite' || res.data.plan === 'custom') ? 120 : 0);
     } catch (e) { console.error(e); }
   };
 

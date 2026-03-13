@@ -436,7 +436,7 @@ export default function CreateFilm() {
                     {!isProUser && (
                       <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                         <Lock className="h-2.5 w-2.5 mr-0.5" />
-                        PRO
+                        STANDARD
                       </Badge>
                     )}
                   </span>
@@ -507,7 +507,7 @@ export default function CreateFilm() {
                         {!isProUser && (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                             <Lock className="h-2.5 w-2.5 mr-0.5" />
-                            PRO
+                            STANDARD
                           </Badge>
                         )}
                       </span>
@@ -546,13 +546,13 @@ export default function CreateFilm() {
                 {!isProUser && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1">
                     <Lock className="h-3 w-3" />
-                    Upgrade to Pro for more quality options
+                    Upgrade to Standard for more quality options
                   </p>
                 )}
                 {!isEliteUser && isProUser && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1">
                     <Lock className="h-3 w-3" />
-                    Upgrade to Elite for Veo Fast
+                    Higher tier features unlocked with Standard
                   </p>
                 )}
               </div>
@@ -580,7 +580,7 @@ export default function CreateFilm() {
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Upgrade to Pro or Elite for longer videos.</p>
+                      <p>Upgrade to Standard for longer videos.</p>
                     </TooltipContent>
                   </Tooltip>
                 ) : (
@@ -606,7 +606,7 @@ export default function CreateFilm() {
                                 <>
                                   <Lock className="h-3 w-3 text-muted-foreground" />
                                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
-                                    ELITE
+                                    STANDARD
                                   </Badge>
                                 </>
                               )}
