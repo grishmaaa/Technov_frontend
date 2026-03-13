@@ -41,8 +41,8 @@ export interface Scene {
     mood?: string;
     audio?: string;
     approved: boolean;
-    storyboardUrl?: string;
-    storyboardApproved?: boolean;
+    ingredientUrl?: string;
+    ingredientApproved?: boolean;
     videoUrl?: string;
 }
 
@@ -548,26 +548,6 @@ export const usePipelineChat = (projectId: string) => {
     }, [projectId, addLoadingMessage, resolveLoadingMessage]);
 
     /**
-     * Approve all characters → generate storyboard.
-     */
-    /**
-     * Approve all characters → generate ingredients.
-     */
-    const approveAllCharactersAndGenerateIngredients = useCallback(async () => {
-        setIsProcessing(true);
-        const loadingId = addLoadingMessage();
-
-        try {
-            await api.post(`/pipeline/projects/${projectId}/characters/approve-all`);
-            resolveLoadingMessage(loadingId, 'All characters locked in. Now generating world ingredients (locations & props) for your production...');
-            await generateIngredients();
-        } catch (err: any) {
-            resolveLoadingMessage(loadingId, `Failed: ${err.response?.data?.error || err.message}`);
-            setIsProcessing(false);
-        }
-    }, [projectId, addLoadingMessage, resolveLoadingMessage]);
-
-    /**
      * Stage 4: Generate world ingredients.
      */
     const generateIngredients = useCallback(async () => {
@@ -600,6 +580,21 @@ export const usePipelineChat = (projectId: string) => {
     }, [projectId, addLoadingMessage, resolveLoadingMessage]);
 
     /**
+     * Approve all characters → generate ingredients.
+     */
+    const approveAllCharactersAndGenerateIngredients = useCallback(async () => {
+        setIsProcessing(true);
+        try {
+            await api.post(`/pipeline/projects/${projectId}/characters/approve-all`);
+            // We don't add a loading message here because generateIngredients() adds its own
+            await generateIngredients();
+        } catch (err: any) {
+            setError(err.response?.data?.error || err.message);
+            setIsProcessing(false);
+        }
+    }, [projectId, generateIngredients]);
+
+    /**
      * Approve ingredients → trigger video generation.
      */
     const approveIngredientsAndGenerate = useCallback(async () => {
@@ -615,7 +610,7 @@ export const usePipelineChat = (projectId: string) => {
             );
 
             // Trigger video generation (this queues the job — results come via Socket.IO)
-            await api.post(`/projects/${projectId}/generate`);
+            await api.post(`/pipeline/projects/${projectId}/generate-video`);
 
         } catch (err: any) {
             resolveLoadingMessage(loadingId, `Failed to start generation: ${err.response?.data?.error || err.message}`);
