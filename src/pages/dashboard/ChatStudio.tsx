@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Send, Film, Sparkles, Check, RefreshCw, Upload, Play, ChevronRight, MessageSquare, Image as ImageIcon, Video, User, ChevronUp, ChevronDown } from 'lucide-react';
 import './ChatStudio.css';
 
-type EditorTab = 'script' | 'characters' | 'storyboard' | 'video';
+type EditorTab = 'script' | 'characters' | 'ingredients' | 'video';
 
 // --- Scene Card ---
 
@@ -100,24 +100,33 @@ const CharacterCard: React.FC<{
     </div>
 );
 
-// --- Storyboard Strip ---
+// --- Ingredients Strip ---
 
-const StoryboardStrip: React.FC<{
-    frames: { sceneId: string; url: string; approved: boolean }[];
+const IngredientsStrip: React.FC<{
+    ingredients: { id: string; url: string; state: string; type: string; name: string }[];
     onApproveAll?: () => void;
-}> = ({ frames, onApproveAll }) => (
-    <div className="storyboard-strip">
-        <div className="storyboard-strip__frames">
-            {frames.map((frame, i) => (
-                <div key={frame.sceneId} className="storyboard-strip__frame">
-                    <img src={frame.url} alt={`Scene ${i + 1}`} />
-                    <span className="storyboard-strip__label">Scene {i + 1}</span>
+}> = ({ ingredients, onApproveAll }) => (
+    <div className="ingredients-strip">
+        <div className="ingredients-strip__frames">
+            {ingredients.map((item) => (
+                <div key={item.id} className="ingredients-strip__item">
+                    {item.url ? (
+                        <img src={item.url} alt={item.name} />
+                    ) : (
+                        <div className="ingredients-strip__placeholder">
+                            <Sparkles size={16} />
+                        </div>
+                    )}
+                    <span className="ingredients-strip__label">{item.name}</span>
+                    <Badge variant="outline" className="ingredients-strip__type">
+                        {item.type}
+                    </Badge>
                 </div>
             ))}
         </div>
         {onApproveAll && (
-            <Button className="storyboard-strip__approve" onClick={onApproveAll}>
-                <Check size={14} /> Approve All & Generate Video
+            <Button className="ingredients-strip__approve" onClick={onApproveAll}>
+                <Check size={14} className="mr-2" /> Approve All & Generate Video
             </Button>
         )}
     </div>
@@ -159,8 +168,8 @@ const ChatMessageBubble: React.FC<{
     onEditScene?: (sceneId: string, sceneNumber: number) => void;
     onApproveCharacter?: (id: string) => void;
     onRegenerateCharacter?: (id: string) => void;
-    onApproveStoryboard?: () => void;
-}> = ({ message, onApproveScene, onApproveAllScenes, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveStoryboard }) => {
+    onApproveIngredients?: () => void;
+}> = ({ message, onApproveScene, onApproveAllScenes, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveIngredients }) => {
     const isUser = message.role === 'user';
     const hasUnapprovedScenes = message.scenes?.some(s => !s.approved);
 
@@ -211,11 +220,11 @@ const ChatMessageBubble: React.FC<{
                             </div>
                         )}
 
-                        {/* Embedded Storyboard Strip */}
-                        {message.storyboardFrames && message.storyboardFrames.length > 0 && (
-                            <StoryboardStrip
-                                frames={message.storyboardFrames}
-                                onApproveAll={onApproveStoryboard}
+                        {/* Embedded Ingredients Strip */}
+                        {message.ingredients && message.ingredients.length > 0 && (
+                            <IngredientsStrip
+                                ingredients={message.ingredients}
+                                onApproveAll={onApproveIngredients}
                             />
                         )}
 
@@ -259,6 +268,7 @@ const ChatStudio: React.FC = () => {
         stage,
         scenes,
         characters,
+        ingredients,
         isProcessing,
         isHydrating,
         sendMessage,
@@ -267,13 +277,13 @@ const ChatStudio: React.FC = () => {
         editScene,
         approveCharacter,
         regenerateCharacter,
-        approveStoryboardAndGenerate,
+        approveIngredientsAndGenerate,
     } = usePipelineChat(projectId || '');
 
     // Automatically switch tabs based on pipeline progress
     useEffect(() => {
         if (stage === 'characters-generating' || stage === 'characters-review') setEditorTab('characters');
-        if (stage === 'storyboard-generating' || stage === 'storyboard-review') setEditorTab('storyboard');
+        if (stage === 'ingredients-generating' || stage === 'ingredients-review') setEditorTab('ingredients');
         if (stage === 'video-generating' || stage === 'complete') setEditorTab('video');
     }, [stage]);
 
@@ -320,7 +330,7 @@ const ChatStudio: React.FC = () => {
             case 'idle': return 'Paste your script or describe your story...';
             case 'script-review': return 'Type @scene [number] to edit a scene, or approve scenes above...';
             case 'characters-review': return 'Type @char [number] or [name] to edit, or approve characters above...';
-            case 'storyboard-review': return 'Review storyboard frames above and approve to start video generation...';
+            case 'ingredients-review': return 'Review world ingredients above and approve to start video generation...';
             case 'video-generating': return 'Video generation in progress — clips will appear as they finish...';
             case 'complete': return 'Your video is ready! 🎬';
             default: return 'Type a message...';
@@ -345,10 +355,10 @@ const ChatStudio: React.FC = () => {
                         <User size={16} /> Characters
                     </button>
                     <button
-                        className={`nav-pill__item ${editorTab === 'storyboard' ? 'active' : ''}`}
-                        onClick={() => setEditorTab('storyboard')}
+                        className={`nav-pill__item ${editorTab === 'ingredients' ? 'active' : ''}`}
+                        onClick={() => setEditorTab('ingredients')}
                     >
-                        <ImageIcon size={16} /> Storyboard
+                        <ImageIcon size={16} /> Ingredients
                     </button>
                     <button
                         className={`nav-pill__item ${editorTab === 'video' ? 'active' : ''}`}
@@ -416,20 +426,16 @@ const ChatStudio: React.FC = () => {
                     </div>
                 )}
 
-                {editorTab === 'storyboard' && (
+                {editorTab === 'ingredients' && (
                     <div className="canvas-content max-w-5xl w-full">
-                        {scenes.filter(s => s.storyboardUrl).length === 0 ? (
+                        {ingredients.length === 0 ? (
                             <div className="text-center text-muted-foreground mt-20">
-                                <p>Storyboards will appear here once generated.</p>
+                                <p>World ingredients (Locations & Props) will appear here once generated.</p>
                             </div>
                         ) : (
-                            <StoryboardStrip
-                                frames={scenes.filter(s => s.storyboardUrl).map(s => ({
-                                    sceneId: s.id,
-                                    url: s.storyboardUrl!,
-                                    approved: s.storyboardApproved || false
-                                }))}
-                                onApproveAll={approveStoryboardAndGenerate}
+                            <IngredientsStrip
+                                ingredients={ingredients}
+                                onApproveAll={approveIngredientsAndGenerate}
                             />
                         )}
                     </div>
@@ -494,7 +500,7 @@ const ChatStudio: React.FC = () => {
                                     onEditScene={handleEditScene}
                                     onApproveCharacter={approveCharacter}
                                     onRegenerateCharacter={regenerateCharacter}
-                                    onApproveStoryboard={approveStoryboardAndGenerate}
+                                    onApproveIngredients={approveIngredientsAndGenerate}
                                 />
                             ))
                         )}

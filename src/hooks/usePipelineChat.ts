@@ -21,8 +21,8 @@ export type PipelineStage =
     | 'script-review'
     | 'characters-generating'
     | 'characters-review'
-    | 'storyboard-generating'
-    | 'storyboard-review'
+    | 'ingredients-generating'
+    | 'ingredients-review'
     | 'video-generating'
     | 'post-processing' // Assembling video
     | 'editor'          // Stage 6 UI state for the Video Agent
@@ -63,7 +63,7 @@ export interface ChatMessage {
     // Embedded media/cards
     scenes?: Scene[];
     characters?: Character[];
-    storyboardFrames?: { sceneId: string; url: string; approved: boolean }[];
+    ingredients?: { id: string; url: string; state: string; type: string; name: string }[];
     videoClips?: { sceneId: string; url: string; sceneNumber: number }[];
     // Loading state for AI messages
     isLoading?: boolean;
@@ -94,6 +94,7 @@ export const usePipelineChat = (projectId: string) => {
     const [stage, setStage] = useState<PipelineStage>('idle');
     const [scenes, setScenes] = useState<Scene[]>([]);
     const [characters, setCharacters] = useState<Character[]>([]);
+    const [ingredients, setIngredients] = useState<{ id: string; url: string; state: string; type: string; name: string }[]>([]);
     const [worldLock, setWorldLock] = useState<string | undefined>(undefined);
     const [characterLock, setCharacterLock] = useState<string | undefined>(undefined);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -120,6 +121,7 @@ export const usePipelineChat = (projectId: string) => {
                 setProjectTitle(data.title || 'Studio');
                 setScenes(data.scenes || []);
                 setCharacters(data.characters || []);
+                setIngredients(data.assets || []);
                 setWorldLock(data.metadata?.worldLock);
                 setCharacterLock(data.metadata?.characterLock);
 
@@ -133,11 +135,11 @@ export const usePipelineChat = (projectId: string) => {
                     setStage('characters-generating');
                 } else if (dbState === 'CHARACTERS_TO_REVIEW' || dbState === 'CHARACTERS_GENERATED') {
                     setStage('characters-review');
-                } else if (dbState === 'CHARACTERS_APPROVED' || dbState === 'STORYBOARD_GENERATING') {
-                    setStage('storyboard-generating');
-                } else if (dbState === 'STORYBOARD_GENERATED' || dbState === 'STORYBOARD_REVIEW') {
-                    setStage('storyboard-review');
-                } else if (dbState === 'STORYBOARD_APPROVED' || dbState === 'VIDEO_GENERATION') {
+                } else if (dbState === 'CHARACTERS_APPROVED' || dbState === 'WORLD_ASSETS_GENERATING') {
+                    setStage('ingredients-generating');
+                } else if (dbState === 'WORLD_ASSETS_GENERATED' || dbState === 'WORLD_ASSETS_REVIEW') {
+                    setStage('ingredients-review');
+                } else if (dbState === 'WORLD_ASSETS_APPROVED' || dbState === 'VIDEO_GENERATION') {
                     setStage('video-generating');
                 } else if (dbState === 'POST_PROCESSING') {
                     setStage('post-processing');
@@ -183,22 +185,20 @@ export const usePipelineChat = (projectId: string) => {
                     });
                 }
 
-                // Storyboard frames
-                const frames = data.scenes
-                    .filter((s: Scene) => s.storyboardUrl)
-                    .map((s: Scene) => ({
-                        sceneId: s.id,
-                        url: s.storyboardUrl,
-                        approved: s.storyboardApproved
-                    }));
-
-                if (frames.length > 0) {
+                // World Ingredients
+                if (data.assets && data.assets.length > 0) {
                     history.push({
-                        id: 'msg-storyboard-hydrated',
+                        id: 'msg-ingredients-hydrated',
                         role: 'ai',
-                        text: "I've generated the storyboard frames. These serve as visual anchors for your AI video generations.",
+                        text: "I've identified the key ingredients for your world — global locations and props that will remain consistent across all video clips.",
                         timestamp: new Date(baseTimestamp.getTime() + 3000),
-                        storyboardFrames: frames
+                        ingredients: data.assets.map((a: any) => ({
+                            id: a.id,
+                            url: a.url,
+                            state: a.state,
+                            type: a.type,
+                            name: a.name
+                        }))
                     });
                 }
 
@@ -487,9 +487,9 @@ export const usePipelineChat = (projectId: string) => {
                     { characters: data.characters }
                 );
             } else {
-                setStage('storyboard-generating');
-                resolveLoadingMessage(loadingId, 'No characters detected. Moving to storyboard generation...');
-                await generateStoryboard();
+                setStage('ingredients-generating');
+                resolveLoadingMessage(loadingId, 'No characters detected. Moving to world ingredients generation...');
+                await generateIngredients();
             }
         } catch (err: any) {
             resolveLoadingMessage(loadingId, `Failed: ${err.response?.data?.error || err.message}`);
@@ -514,7 +514,7 @@ export const usePipelineChat = (projectId: string) => {
             // Check if all approved
             const updated = characters.map(c => c.id === charId ? { ...c, approved: true } : c);
             if (updated.every(c => c.approved)) {
-                await approveAllCharactersAndGenerateStoryboard();
+                await approveAllCharactersAndGenerateIngredients();
             }
         } catch (err: any) {
             setError(err.message);
@@ -550,14 +550,17 @@ export const usePipelineChat = (projectId: string) => {
     /**
      * Approve all characters → generate storyboard.
      */
-    const approveAllCharactersAndGenerateStoryboard = useCallback(async () => {
+    /**
+     * Approve all characters → generate ingredients.
+     */
+    const approveAllCharactersAndGenerateIngredients = useCallback(async () => {
         setIsProcessing(true);
         const loadingId = addLoadingMessage();
 
         try {
             await api.post(`/pipeline/projects/${projectId}/characters/approve-all`);
-            resolveLoadingMessage(loadingId, 'All characters locked in. Now generating storyboard frames for each scene...');
-            await generateStoryboard();
+            resolveLoadingMessage(loadingId, 'All characters locked in. Now generating world ingredients (locations & props) for your production...');
+            await generateIngredients();
         } catch (err: any) {
             resolveLoadingMessage(loadingId, `Failed: ${err.response?.data?.error || err.message}`);
             setIsProcessing(false);
@@ -565,52 +568,50 @@ export const usePipelineChat = (projectId: string) => {
     }, [projectId, addLoadingMessage, resolveLoadingMessage]);
 
     /**
-     * Stage 4: Generate storyboard.
+     * Stage 4: Generate world ingredients.
      */
-    const generateStoryboard = useCallback(async () => {
+    const generateIngredients = useCallback(async () => {
         setIsProcessing(true);
-        setStage('storyboard-generating');
+        setStage('ingredients-generating');
         const loadingId = addLoadingMessage();
 
         try {
-            const { data } = await api.post(`/pipeline/projects/${projectId}/storyboard/generate`);
+            const { data } = await api.post(`/pipeline/projects/${projectId}/ingredients/generate`);
 
-            const frames = data.scenes.map((s: any) => ({
-                sceneId: s.id,
-                url: s.storyboardUrl,
-                approved: false,
+            const ingredientsList = data.assets.map((a: any) => ({
+                id: a.id,
+                url: a.url,
+                state: a.state,
+                type: a.type,
+                name: a.name
             }));
 
-            setScenes(prev => prev.map(s => {
-                const frame = data.scenes.find((f: any) => f.id === s.id);
-                return frame ? { ...s, storyboardUrl: frame.storyboardUrl, storyboardApproved: false } : s;
-            }));
-
-            setStage('storyboard-review');
+            setIngredients(ingredientsList);
+            setStage('ingredients-review');
             resolveLoadingMessage(loadingId,
-                `Storyboard ready — one keyframe per scene. These frames will be used as visual anchors for video generation. Review and approve, or tell me which frames to regenerate.`,
-                { storyboardFrames: frames }
+                `I've generated visual references for your world ingredients. These will ensure your locations and props remain consistent across every clip. Review and approve to proceed to video generation.`,
+                { ingredients: ingredientsList }
             );
         } catch (err: any) {
-            resolveLoadingMessage(loadingId, `Storyboard generation failed: ${err.response?.data?.error || err.message}`);
+            resolveLoadingMessage(loadingId, `World assets generation failed: ${err.response?.data?.error || err.message}`);
         } finally {
             setIsProcessing(false);
         }
     }, [projectId, addLoadingMessage, resolveLoadingMessage]);
 
     /**
-     * Approve storyboard → trigger video generation.
+     * Approve ingredients → trigger video generation.
      */
-    const approveStoryboardAndGenerate = useCallback(async () => {
+    const approveIngredientsAndGenerate = useCallback(async () => {
         setIsProcessing(true);
         setStage('video-generating');
 
         const loadingId = addLoadingMessage();
 
         try {
-            await api.post(`/pipeline/projects/${projectId}/storyboard/approve-all`);
+            await api.post(`/pipeline/projects/${projectId}/ingredients/approve-all`);
             resolveLoadingMessage(loadingId,
-                '🎬 All storyboard frames approved — video generation is now in progress! Clips will appear here as they finish rendering.'
+                '🎬 All world ingredients approved — video generation is now in progress! Clips will appear here as they finish rendering.'
             );
 
             // Trigger video generation (this queues the job — results come via Socket.IO)
@@ -696,6 +697,7 @@ export const usePipelineChat = (projectId: string) => {
         stage,
         scenes,
         characters,
+        ingredients,
         isProcessing,
         isHydrating,
         error,
@@ -706,7 +708,7 @@ export const usePipelineChat = (projectId: string) => {
         approveAllScenes,
         approveCharacter,
         regenerateCharacter,
-        approveStoryboardAndGenerate,
+        approveIngredientsAndGenerate,
         // Direct
         submitScript,
         editScene,

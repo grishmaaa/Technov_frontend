@@ -206,7 +206,7 @@ export function Hero() {
 
         <p className="text-lg sm:text-xl text-muted-foreground/80 max-w-2xl mx-auto mb-10 animate-slide-up font-light shadow-sm" style={{ animationDelay: "0.2s" }}>
           AI generation pipeline.
-          Script, storyboard, and generate cinematic scenes with absolute consistency.
+          Script, world ingredients, and generate cinematic scenes with absolute consistency.
         </p>
 
         {/* CTAs */}

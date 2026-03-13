@@ -453,53 +453,95 @@
     font-weight: 500;
 }
 
-/* --- Storyboard Strip --- */
-.storyboard-strip {
+/* --- Ingredients Strip --- */
+.ingredients-strip {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
 }
 
-.storyboard-strip__frames {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+.ingredients-strip__frames {
+    display: flex;
     gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 12px;
     width: 100%;
 }
 
-.storyboard-strip__frame {
+.ingredients-strip__item {
     flex-shrink: 0;
-    width: 100%;
+    width: 180px;
     border-radius: 12px;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s, border-color 0.3s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
 }
 
-.storyboard-strip__frame:hover {
-    transform: scale(1.03);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    border-color: rgba(255, 255, 255, 0.2);
+.ingredients-strip__item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    border-color: rgba(139, 92, 246, 0.4);
 }
 
-.storyboard-strip__frame img {
+.ingredients-strip__item img {
     width: 100%;
     aspect-ratio: 16/9;
     object-fit: cover;
     display: block;
 }
 
-.storyboard-strip__label {
+.ingredients-strip__placeholder {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.2);
+}
+
+.ingredients-strip__label {
     display: block;
     text-align: center;
     font-size: 11px;
-    color: hsl(215 20% 60%);
-    padding: 6px;
+    font-weight: 500;
+    color: hsl(210 20% 90%);
+    padding: 8px 6px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.storyboard-strip__approve {
+.ingredients-strip__type {
+    align-self: center;
+    font-size: 9px;
+    text-transform: uppercase;
+    padding: 0 6px;
+    margin-bottom: 8px;
+    opacity: 0.7;
+}
+
+.ingredients-strip__approve {
     align-self: flex-start;
+    margin-top: 4px;
+}
+
+/* Custom scrollbar for ingredients strip */
+.ingredients-strip__frames::-webkit-scrollbar {
+    height: 4px;
+}
+
+.ingredients-strip__frames::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.ingredients-strip__frames::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
 }
 
 /* --- Video Clip Card --- */
