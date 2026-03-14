@@ -456,7 +456,11 @@ const ChatStudio: React.FC = () => {
                                 <h2>Your Cinematic Director</h2>
                                 <p>Describe your story in the chat below to begin building scenes.</p>
                                 {messages.length > 0 && !isProcessing && (
-                                    <Button className="mt-6" onClick={() => sendMessage("Generate Scenes")}>
+                                    <Button
+                                        className="mt-6"
+                                        onClick={() => sendMessage("Generate Scenes")}
+                                        disabled={userPlan === 'free'}
+                                    >
                                         <Sparkles size={16} className="mr-2" /> Generate Scenes from Chat
                                     </Button>
                                 )}
@@ -466,6 +470,7 @@ const ChatStudio: React.FC = () => {
                                 <SceneCard
                                     key={scene.id}
                                     scene={scene}
+                                    disabled={userPlan === 'free'}
                                     onApprove={approveScene}
                                     onEdit={handleEditScene}
                                 />
@@ -475,7 +480,10 @@ const ChatStudio: React.FC = () => {
                         {stage === 'script-review' && scenes.length > 0 && scenes.every(s => s.approved) && (
                             <div className="col-span-full mt-8 p-4 bg-primary/10 rounded-lg flex justify-between items-center border border-primary/20">
                                 <span>All {scenes.length} scenes approved!</span>
-                                <Button onClick={approveAllScenes} disabled={isProcessing}>
+                                <Button
+                                    onClick={approveAllScenes}
+                                    disabled={isProcessing || userPlan === 'free'}
+                                >
                                     Generate Characters <ChevronRight size={16} className="ml-2" />
                                 </Button>
                             </div>
@@ -494,6 +502,7 @@ const ChatStudio: React.FC = () => {
                                 <CharacterCard
                                     key={char.id}
                                     character={char}
+                                    disabled={userPlan === 'free'}
                                     onApprove={approveCharacter}
                                     onRegenerate={(id) => regenerateCharacter(id)}
                                 />
@@ -511,6 +520,7 @@ const ChatStudio: React.FC = () => {
                         ) : (
                             <IngredientsStrip
                                 ingredients={ingredients}
+                                disabled={userPlan === 'free'}
                                 onApproveAll={approveIngredientsAndGenerate}
                             />
                         )}
