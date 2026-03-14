@@ -345,7 +345,13 @@ export const usePipelineChat = (projectId: string) => {
                 chatHistory,
             });
 
-            resolveLoadingMessage(loadingId, data.text);
+            if (data.text.includes('PRODUCTION_TRIGGER')) {
+                const finalScript = data.text.replace('PRODUCTION_TRIGGER', '').trim();
+                resolveLoadingMessage(loadingId, "Great! Transitioning your script into a cinematic breakdown now...");
+                await submitScript(finalScript);
+            } else {
+                resolveLoadingMessage(loadingId, data.text);
+            }
         } catch (err: any) {
             console.error('Failed to develop idea:', err);
             const errorMessage = err.response?.data?.error || 'Failed to process idea';
@@ -664,10 +670,19 @@ export const usePipelineChat = (projectId: string) => {
 
         // Stage 0 / 1 routing: Ideation vs Cinematic Generation
         if (stage === 'idle' || stage === 'ideation') {
-            if (trimmed.length > 500) {
+            const lowercaseText = trimmed.toLowerCase();
+            const shouldGenerate = lowercaseText.includes('generate scenes') ||
+                lowercaseText.includes('generate script') ||
+                lowercaseText.includes('ready for production') ||
+                lowercaseText.includes('generate it') ||
+                lowercaseText.includes('approved') ||
+                lowercaseText.includes('let\'s go') ||
+                lowercaseText.includes('proceed');
+
+            if (trimmed.length > 100) {
                 // It's long enough to be an actual script/outline. Launch Stage 1.
                 await submitScript(trimmed);
-            } else if (trimmed.toLowerCase().includes('generate scenes') || trimmed.toLowerCase().includes('generate script')) {
+            } else if (shouldGenerate) {
                 // Explicit command to transition to Stage 1 using the chat history
                 const aiDrafts = messages.filter(m => m.role === 'ai' && !m.isLoading && !m.text.includes("I'm here to help"));
                 const lastDraft = aiDrafts.length > 0 ? aiDrafts[aiDrafts.length - 1].text : trimmed;

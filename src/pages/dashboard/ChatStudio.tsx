@@ -169,7 +169,8 @@ const ChatMessageBubble: React.FC<{
     onApproveCharacter?: (id: string) => void;
     onRegenerateCharacter?: (id: string) => void;
     onApproveIngredients?: () => void;
-}> = ({ message, onApproveScene, onApproveAllScenes, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveIngredients }) => {
+    onGenerateScenes?: () => void;
+}> = ({ message, onApproveScene, onApproveAllScenes, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveIngredients, onGenerateScenes }) => {
     const isUser = message.role === 'user';
     const hasUnapprovedScenes = message.scenes?.some(s => !s.approved);
 
@@ -239,6 +240,11 @@ const ChatMessageBubble: React.FC<{
                                     />
                                 ))}
                             </div>
+                        )}
+                        {onGenerateScenes && !isUser && /generate\s*scenes|ready\s*for\s*production|script\s*is\s*ready/i.test(message.text || '') && (
+                            <Button className="mt-4 w-full bg-primary/20 hover:bg-primary/40 border border-primary/50 text-white font-bold shadow-lg animate-pulse h-12" onClick={onGenerateScenes}>
+                                <Sparkles size={18} className="mr-2" /> BEGIN CINEMATIC GENERATION
+                            </Button>
                         )}
                     </>
                 )}
@@ -384,6 +390,11 @@ const ChatStudio: React.FC = () => {
                                 <Sparkles size={48} className="mx-auto mb-4 opacity-20" />
                                 <h2>Your Cinematic Director</h2>
                                 <p>Describe your story in the chat below to begin building scenes.</p>
+                                {messages.length > 0 && !isProcessing && (
+                                    <Button className="mt-6" onClick={() => sendMessage("Generate Scenes")}>
+                                        <Sparkles size={16} className="mr-2" /> Generate Scenes from Chat
+                                    </Button>
+                                )}
                             </div>
                         ) : (
                             scenes.map(scene => (
@@ -501,6 +512,7 @@ const ChatStudio: React.FC = () => {
                                     onApproveCharacter={approveCharacter}
                                     onRegenerateCharacter={regenerateCharacter}
                                     onApproveIngredients={approveIngredientsAndGenerate}
+                                    onGenerateScenes={() => sendMessage("Generate Scenes")}
                                 />
                             ))
                         )}
