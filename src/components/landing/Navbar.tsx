@@ -225,7 +225,7 @@ export function Navbar() {
                   <Link to="/login">Log in</Link>
                 </Button>
                 <Button variant="default" size="sm" asChild className="rounded-full bg-white text-black hover:bg-neutral-200 shadow-glow">
-                  <Link to="/signup">Get Started</Link>
+                  <a href="#waitlist">Join Waitlist</a>
                 </Button>
               </>
             )}
@@ -298,7 +298,7 @@ export function Navbar() {
                     <Link to="/login" onClick={() => setMobileMenuOpen(false)}>Log in</Link>
                   </Button>
                   <Button variant="default" asChild className="rounded-xl bg-white text-black hover:bg-neutral-200">
-                    <Link to="/signup" onClick={() => setMobileMenuOpen(false)}>Get Started</Link>
+                    <a href="#waitlist" onClick={() => setMobileMenuOpen(false)}>Join Waitlist</a>
                   </Button>
                 </>
               )}

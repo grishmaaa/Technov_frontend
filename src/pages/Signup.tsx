@@ -21,6 +21,34 @@ export default function Signup() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // Waitlist Gatekeeping
+  useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const hasInvite = params.get("invite") === "access_granted";
+    const isLoggedIn = localStorage.getItem("accessToken");
+
+    if (isLoggedIn) {
+      navigate("/dashboard");
+      return;
+    }
+
+    if (!hasInvite) {
+      // Small timeout to allow the landing page to load before scrolling
+      setTimeout(() => {
+        navigate("/");
+        setTimeout(() => {
+          document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth" });
+        }, 500);
+      }, 0);
+
+      toast({
+        title: "Access Restricted",
+        description: "Please join the waitlist to get early access.",
+        variant: "destructive",
+      });
+    }
+  });
+
   const passwordRequirements = [
     { label: "At least 8 characters", met: password.length >= 8 },
     { label: "Contains a number", met: /\d/.test(password) },

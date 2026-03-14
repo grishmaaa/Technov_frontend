@@ -184,7 +184,7 @@ export function Pricing() {
                         className={`w-full rounded-full transition-all ${plan.popular ? "bg-white text-black hover:bg-neutral-200 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]" : "bg-transparent border-white/10 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300"}`}
                         asChild
                       >
-                        <Link to="/signup">{plan.cta}</Link>
+                        <a href="#waitlist">{plan.cta}</a>
                       </Button>
                     </div>
                   </div>

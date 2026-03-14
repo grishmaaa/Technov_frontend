@@ -168,10 +168,8 @@ export function Hero() {
     e.preventDefault();
     if (localStorage.getItem("accessToken")) {
       navigate("/dashboard");
-    } else if (localStorage.getItem("hasAccount")) {
-      navigate("/login");
     } else {
-      navigate("/signup");
+      document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth" });
     }
   };
 
@@ -209,20 +207,47 @@ export function Hero() {
           Script, world ingredients, and generate cinematic scenes with absolute consistency.
         </p>
 
-        {/* CTAs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto animate-slide-up" style={{ animationDelay: "0.3s" }}>
-          <Button size="xl" asChild className="w-full sm:w-auto rounded-full px-8 py-6 text-base transition-all bg-white text-black hover:bg-neutral-200 shadow-[0_0_20px_rgba(168,85,247,0.2)] hover:shadow-[0_0_30px_rgba(168,85,247,0.4)]">
-            <Link to={localStorage.getItem("accessToken") ? "/dashboard" : "/signup"}>
-              {localStorage.getItem("accessToken") ? "Go to Dashboard" : "Start Generating"}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
-          <Button variant="outline" size="xl" asChild className="w-full sm:w-auto rounded-full px-8 backdrop-blur-md border-white/10 bg-black/20 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300 transition-all text-white shadow-sm hover:shadow-[0_0_20px_rgba(168,85,247,0.1)]">
-            <Link to="#demo">
-              <Play className="mr-2 h-4 w-4" />
-              Watch Demo
-            </Link>
-          </Button>
+        {/* CTAs / Waitlist Form */}
+        <div className="w-full max-w-xl mx-auto animate-slide-up" style={{ animationDelay: "0.3s" }}>
+          {localStorage.getItem("accessToken") ? (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Button size="xl" asChild className="w-full sm:w-auto rounded-full px-10 py-7 text-lg transition-all bg-white text-black hover:bg-neutral-200 shadow-[0_0_20px_rgba(168,85,247,0.2)] hover:shadow-[0_0_30px_rgba(168,85,247,0.4)]">
+                <Link to="/dashboard">
+                  Go to Dashboard
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-6">
+              <form
+                id="waitlist"
+                action="https://getlaunchlist.com/s/hrLig7"
+                method="POST"
+                className="launchlist-form flex flex-col sm:flex-row items-center gap-3 w-full p-2 rounded-[2rem] bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl focus-within:border-purple-500/50 transition-all scroll-mt-32"
+              >
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="name@email.com"
+                  required
+                  className="flex-1 w-full bg-transparent px-6 py-4 text-white outline-none placeholder:text-muted-foreground/50 text-lg font-light"
+                />
+                <Button
+                  type="submit"
+                  size="xl"
+                  className="w-full sm:w-auto rounded-full px-8 py-4 bg-white text-black hover:bg-neutral-100 transition-all font-medium group"
+                >
+                  Join Waitlist
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </form>
+              <p className="text-xs text-muted-foreground/60 font-light flex items-center gap-2">
+                <Sparkles className="h-3 w-3 text-purple-400" />
+                Join the elite creator cohort for limited early access.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Interactive Mock UI Panel (Sleek) */}
