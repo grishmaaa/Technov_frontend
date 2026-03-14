@@ -153,74 +153,54 @@ export const usePipelineChat = (projectId: string) => {
                 const history: ChatMessage[] = [];
                 const baseTimestamp = new Date(data.createdAt || Date.now());
 
-                // User's original script
-                if (data.story) {
-                    history.push({
-                        id: 'msg-original-story',
-                        role: 'user',
-                        text: data.story,
-                        timestamp: baseTimestamp
+                // 1. Check for stored chat history in metadata
+                const storedHistory = data.metadata?.chatHistory;
+
+                if (Array.isArray(storedHistory) && storedHistory.length > 0) {
+                    storedHistory.forEach((msg: any, idx: number) => {
+                        history.push({
+                            id: `msg-hydrated-${idx}`,
+                            role: msg.role,
+                            text: msg.text,
+                            timestamp: new Date(baseTimestamp.getTime() + (idx * 1000)),
+                            // Attach context if it's the last AI message of a certain stage
+                            ...(idx === storedHistory.length - 1 && msg.role === 'ai' ? {
+                                scenes: data.scenes,
+                                characters: data.characters,
+                                ingredients: data.assets,
+                                videoClips: data.scenes
+                                    .filter((s: any) => s.videoUrl)
+                                    .map((s: any) => ({
+                                        sceneId: s.id,
+                                        url: s.videoUrl,
+                                        sceneNumber: s.sceneNumber || (data.scenes.indexOf(s) + 1)
+                                    }))
+                            } : {})
+                        });
                     });
+                } else {
+                    // Fallback to original synthetic hydration if no history exists
+                    if (data.story) {
+                        history.push({
+                            id: 'msg-original-story',
+                            role: 'user',
+                            text: data.story,
+                            timestamp: baseTimestamp
+                        });
+                    }
+
+                    if (data.scenes && data.scenes.length > 0) {
+                        history.push({
+                            id: 'msg-scenes-hydrated',
+                            role: 'ai',
+                            text: `Welcome back! Here's the cinematic breakdown for your script — ${data.scenes.length} scenes.`,
+                            timestamp: new Date(baseTimestamp.getTime() + 1000),
+                            scenes: data.scenes
+                        });
+                    }
                 }
 
-                // AI breakdown for scenes
-                if (data.scenes && data.scenes.length > 0) {
-                    history.push({
-                        id: 'msg-scenes-hydrated',
-                        role: 'ai',
-                        text: `Welcome back! Here's the cinematic breakdown for your script — ${data.scenes.length} scenes.`,
-                        timestamp: new Date(baseTimestamp.getTime() + 1000),
-                        scenes: data.scenes
-                    });
-                }
-
-                // AI breakdown for characters
-                if (data.characters && data.characters.length > 0) {
-                    history.push({
-                        id: 'msg-chars-hydrated',
-                        role: 'ai',
-                        text: `Character portraits have been generated for ${data.characters.length} characters.`,
-                        timestamp: new Date(baseTimestamp.getTime() + 2000),
-                        characters: data.characters
-                    });
-                }
-
-                // World Ingredients
-                if (data.assets && data.assets.length > 0) {
-                    history.push({
-                        id: 'msg-ingredients-hydrated',
-                        role: 'ai',
-                        text: "I've identified the key ingredients for your world — global locations and props that will remain consistent across all video clips.",
-                        timestamp: new Date(baseTimestamp.getTime() + 3000),
-                        ingredients: data.assets.map((a: any) => ({
-                            id: a.id,
-                            url: a.url,
-                            state: a.state,
-                            type: a.type,
-                            name: a.name
-                        }))
-                    });
-                }
-
-                // Video clips
-                const clips = data.scenes
-                    .filter((s: Scene) => s.videoUrl)
-                    .map((s: Scene) => ({
-                        sceneId: s.id,
-                        url: s.videoUrl,
-                        sceneNumber: s.sceneNumber || (data.scenes.indexOf(s) + 1)
-                    }));
-
-                if (clips.length > 0) {
-                    history.push({
-                        id: 'msg-videos-hydrated',
-                        role: 'ai',
-                        text: "Your video generation progress so far:",
-                        timestamp: new Date(baseTimestamp.getTime() + 4000),
-                        videoClips: clips
-                    });
-                }
-
+                // Append video progress if not already covered or if final is ready
                 if (data.finalVideoUrl) {
                     history.push({
                         id: 'msg-final-hydrated',
