@@ -8,6 +8,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { api } from '@/lib/api';
 import { usePipelineChat, ChatMessage as ChatMessageType, Scene, Character } from '@/hooks/usePipelineChat';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -25,9 +26,10 @@ type EditorTab = 'script' | 'characters' | 'ingredients' | 'video';
 
 const SceneCard: React.FC<{
     scene: Scene;
+    disabled?: boolean;
     onApprove?: (id: string) => void;
     onEdit?: (id: string, num: number) => void;
-}> = ({ scene, onApprove, onEdit }) => {
+}> = ({ scene, disabled, onApprove, onEdit }) => {
     const s = scene as any;
     const num = scene.sceneNumber || s.scene_number || (scene.orderIndex !== undefined ? scene.orderIndex + 1 : (s.order_index !== undefined ? s.order_index + 1 : ''));
 
@@ -47,13 +49,23 @@ const SceneCard: React.FC<{
             </div>
             {!scene.approved && (
                 <div className="scene-card__actions">
-                    <Button size="sm" variant="default" onClick={() => onApprove?.(scene.id)}>
+                    <Button
+                        size="sm"
+                        variant="default"
+                        disabled={disabled}
+                        onClick={() => onApprove?.(scene.id)}
+                    >
                         <Check size={14} /> Approve
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => {
-                        console.log("Edit clicked for scene:", scene.id, "num:", num);
-                        onEdit?.(scene.id, Number(num) || 0);
-                    }}>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={disabled}
+                        onClick={() => {
+                            console.log("Edit clicked for scene:", scene.id, "num:", num);
+                            onEdit?.(scene.id, Number(num) || 0);
+                        }}
+                    >
                         Edit
                     </Button>
                 </div>
@@ -66,9 +78,10 @@ const SceneCard: React.FC<{
 
 const CharacterCard: React.FC<{
     character: Character;
+    disabled?: boolean;
     onApprove?: (id: string) => void;
     onRegenerate?: (id: string) => void;
-}> = ({ character, onApprove, onRegenerate }) => (
+}> = ({ character, disabled, onApprove, onRegenerate }) => (
     <div className={`character-card ${character.approved ? 'character-card--approved' : ''}`}>
         {character.portraitUrl ? (
             <img src={character.portraitUrl} alt={character.name} className="character-card__portrait" />
@@ -84,10 +97,20 @@ const CharacterCard: React.FC<{
         </div>
         {!character.approved && (
             <div className="character-card__actions">
-                <Button size="sm" variant="default" onClick={() => onApprove?.(character.id)}>
+                <Button
+                    size="sm"
+                    variant="default"
+                    disabled={disabled}
+                    onClick={() => onApprove?.(character.id)}
+                >
                     <Check size={14} /> Approve
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => onRegenerate?.(character.id)}>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() => onRegenerate?.(character.id)}
+                >
                     <RefreshCw size={14} /> Regen
                 </Button>
             </div>
@@ -104,8 +127,9 @@ const CharacterCard: React.FC<{
 
 const IngredientsStrip: React.FC<{
     ingredients: { id: string; url: string; state: string; type: string; name: string }[];
+    disabled?: boolean;
     onApproveAll?: () => void;
-}> = ({ ingredients, onApproveAll }) => (
+}> = ({ ingredients, disabled, onApproveAll }) => (
     <div className="ingredients-strip">
         <div className="ingredients-strip__frames">
             {ingredients.map((item) => (
@@ -125,7 +149,11 @@ const IngredientsStrip: React.FC<{
             ))}
         </div>
         {onApproveAll && (
-            <Button className="ingredients-strip__approve" onClick={onApproveAll}>
+            <Button
+                className="ingredients-strip__approve"
+                onClick={onApproveAll}
+                disabled={disabled}
+            >
                 <Check size={14} className="mr-2" /> Approve All & Generate Video
             </Button>
         )}
@@ -163,6 +191,7 @@ const TypingIndicator: React.FC = () => (
 
 const ChatMessageBubble: React.FC<{
     message: ChatMessageType;
+    disabled?: boolean;
     onApproveScene?: (id: string) => void;
     onApproveAllScenes?: () => void;
     onEditScene?: (sceneId: string, sceneNumber: number) => void;
@@ -170,104 +199,124 @@ const ChatMessageBubble: React.FC<{
     onRegenerateCharacter?: (id: string) => void;
     onApproveIngredients?: () => void;
     onGenerateScenes?: () => void;
-}> = ({ message, onApproveScene, onApproveAllScenes, onEditScene, onApproveCharacter, onRegenerateCharacter, onApproveIngredients, onGenerateScenes }) => {
-    const isUser = message.role === 'user';
-    const hasUnapprovedScenes = message.scenes?.some(s => !s.approved);
+}> = ({
+    message,
+    disabled,
+    onApproveScene,
+    onApproveAllScenes,
+    onEditScene,
+    onApproveCharacter,
+    onRegenerateCharacter,
+    onApproveIngredients,
+    onGenerateScenes
+}) => {
+        const isUser = message.role === 'user';
+        const hasUnapprovedScenes = message.scenes?.some(s => !s.approved);
 
-    return (
-        <div className={`chat-message ${isUser ? 'chat-message--user' : 'chat-message--ai'}`}>
-            {!isUser && (
-                <div className="chat-message__avatar">
-                    <Film size={18} />
-                </div>
-            )}
-            <div className="chat-message__content">
-                {message.isLoading ? (
-                    <TypingIndicator />
-                ) : (
-                    <>
-                        {message.text && <p className="chat-message__text">{message.text}</p>}
-
-                        {/* Embedded Scene Cards */}
-                        {message.scenes && message.scenes.length > 0 && (
-                            <div className="chat-message__scenes">
-                                {message.scenes.map(scene => (
-                                    <SceneCard
-                                        key={scene.id}
-                                        scene={scene}
-                                        onApprove={onApproveScene}
-                                        onEdit={onEditScene}
-                                    />
-                                ))}
-                                {onApproveAllScenes && hasUnapprovedScenes && (
-                                    <Button className="mt-4 w-full" onClick={onApproveAllScenes}>
-                                        <Check size={14} className="mr-2" /> Approve All Scenes
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Embedded Character Cards */}
-                        {message.characters && message.characters.length > 0 && (
-                            <div className="chat-message__characters">
-                                {message.characters.map(char => (
-                                    <CharacterCard
-                                        key={char.id}
-                                        character={char}
-                                        onApprove={onApproveCharacter}
-                                        onRegenerate={onRegenerateCharacter}
-                                    />
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Embedded Ingredients Strip */}
-                        {message.ingredients && message.ingredients.length > 0 && (
-                            <IngredientsStrip
-                                ingredients={message.ingredients}
-                                onApproveAll={onApproveIngredients}
-                            />
-                        )}
-
-                        {/* Embedded Video Clips */}
-                        {message.videoClips && message.videoClips.length > 0 && (
-                            <div className="chat-message__videos">
-                                {message.videoClips.map((clip, i) => (
-                                    <VideoClipCard
-                                        key={i}
-                                        url={clip.url}
-                                        sceneNumber={clip.sceneNumber}
-                                    />
-                                ))}
-                            </div>
-                        )}
-                        {onGenerateScenes && !isUser && /generate\s*scenes|ready\s*for\s*production|script\s*is\s*ready/i.test(message.text || '') && (
-                            <Button className="mt-4 w-full bg-primary/20 hover:bg-primary/40 border border-primary/50 text-white font-bold shadow-lg animate-pulse h-12" onClick={onGenerateScenes}>
-                                <Sparkles size={18} className="mr-2" /> BEGIN CINEMATIC GENERATION
-                            </Button>
-                        )}
-                    </>
+        return (
+            <div className={`chat-message ${isUser ? 'chat-message--user' : 'chat-message--ai'}`}>
+                {!isUser && (
+                    <div className="chat-message__avatar">
+                        <Film size={18} />
+                    </div>
                 )}
+                <div className="chat-message__content">
+                    {message.isLoading ? (
+                        <TypingIndicator />
+                    ) : (
+                        <>
+                            {message.text && <p className="chat-message__text">{message.text}</p>}
 
-                <span className="chat-message__time">
-                    {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
+                            {/* Embedded Scene Cards */}
+                            {message.scenes && message.scenes.length > 0 && (
+                                <div className="chat-message__scenes">
+                                    {message.scenes.map(scene => (
+                                        <SceneCard
+                                            key={scene.id}
+                                            scene={scene}
+                                            disabled={disabled}
+                                            onApprove={onApproveScene}
+                                            onEdit={onEditScene}
+                                        />
+                                    ))}
+                                    {onApproveAllScenes && hasUnapprovedScenes && (
+                                        <Button
+                                            className="mt-4 w-full"
+                                            onClick={onApproveAllScenes}
+                                            disabled={disabled}
+                                        >
+                                            <Check size={14} className="mr-2" /> Approve All Scenes
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Embedded Character Cards */}
+                            {message.characters && message.characters.length > 0 && (
+                                <div className="chat-message__characters">
+                                    {message.characters.map(char => (
+                                        <CharacterCard
+                                            key={char.id}
+                                            character={char}
+                                            disabled={disabled}
+                                            onApprove={onApproveCharacter}
+                                            onRegenerate={onRegenerateCharacter}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Embedded Ingredients Strip */}
+                            {message.ingredients && message.ingredients.length > 0 && (
+                                <IngredientsStrip
+                                    ingredients={message.ingredients}
+                                    disabled={disabled}
+                                    onApproveAll={onApproveIngredients}
+                                />
+                            )}
+
+                            {/* Embedded Video Clips */}
+                            {message.videoClips && message.videoClips.length > 0 && (
+                                <div className="chat-message__videos">
+                                    {message.videoClips.map((clip, i) => (
+                                        <VideoClipCard
+                                            key={i}
+                                            url={clip.url}
+                                            sceneNumber={clip.sceneNumber}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                            {onGenerateScenes && !isUser && /generate\s*scenes|ready\s*for\s*production|script\s*is\s*ready/i.test(message.text || '') && (
+                                <Button
+                                    className="mt-4 w-full bg-primary/20 hover:bg-primary/40 border border-primary/50 text-white font-bold shadow-lg animate-pulse h-12"
+                                    onClick={onGenerateScenes}
+                                    disabled={disabled}
+                                >
+                                    <Sparkles size={18} className="mr-2" /> BEGIN CINEMATIC GENERATION
+                                </Button>
+                            )}
+                        </>
+                    )}
+
+                    <span className="chat-message__time">
+                        {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                </div>
             </div>
-        </div>
-    );
-};
+        );
+    };
 
 // --- Main Chat Studio Page ---
 
 const ChatStudio: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();
-    const [inputValue, setInputValue] = useState('');
     const [editorTab, setEditorTab] = useState<EditorTab>('script');
     const [isMinimized, setIsMinimized] = useState(false);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
-
+    const [userPlan, setUserPlan] = useState<string>('free');
     const {
         messages,
         projectTitle,
@@ -277,6 +326,8 @@ const ChatStudio: React.FC = () => {
         ingredients,
         isProcessing,
         isHydrating,
+        error: pipelineError,
+        scrollRef,
         sendMessage,
         approveScene,
         approveAllScenes,
@@ -285,6 +336,20 @@ const ChatStudio: React.FC = () => {
         regenerateCharacter,
         approveIngredientsAndGenerate,
     } = usePipelineChat(projectId || '');
+
+    useEffect(() => {
+        const fetchPlan = async () => {
+            try {
+                const res = await api.get('/auth/me');
+                setUserPlan(res.data.plan);
+            } catch (e) {
+                console.error("Failed to fetch plan in studio", e);
+            }
+        };
+        fetchPlan();
+    }, []);
+
+    const [inputValue, setInputValue] = useState('');
 
     // Automatically switch tabs based on pipeline progress
     useEffect(() => {
@@ -506,6 +571,7 @@ const ChatStudio: React.FC = () => {
                                 <ChatMessageBubble
                                     key={msg.id}
                                     message={msg}
+                                    disabled={userPlan === 'free'}
                                     onApproveScene={approveScene}
                                     onApproveAllScenes={approveAllScenes}
                                     onEditScene={handleEditScene}
@@ -536,14 +602,14 @@ const ChatStudio: React.FC = () => {
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder={isMinimized ? "Click anywhere here to expand chat..." : getPlaceholder()}
-                        disabled={isProcessing || stage === 'video-generating'}
+                        placeholder={userPlan === 'free' ? "Subscription required to use the AI Pipeline" : (isMinimized ? "Click anywhere here to expand chat..." : getPlaceholder())}
+                        disabled={isProcessing || stage === 'video-generating' || userPlan === 'free'}
                         className="chat-studio__textarea"
                         rows={1}
                     />
                     <Button
                         onClick={isMinimized ? () => setIsMinimized(false) : handleSend}
-                        disabled={(!inputValue.trim() || isProcessing) && !isMinimized}
+                        disabled={((!inputValue.trim() || isProcessing) && !isMinimized) || (userPlan === 'free' && !isMinimized)}
                         className="chat-studio__send-btn"
                         size="icon"
                         style={{ zIndex: 20 }}

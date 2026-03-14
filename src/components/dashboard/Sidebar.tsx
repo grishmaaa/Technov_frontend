@@ -53,15 +53,31 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
   const handleCreateProject = async () => {
     setIsCreating(true);
     try {
+      // --- FREE PLAN RESTRICTION ---
+      // If user is Free and already has 1 project, block creation
+      // We check recentProjects.length since it's already in the sidebar state
+      if (userPlan === 'Free' && recentProjects.length >= 1) {
+        toast({
+          variant: "destructive",
+          title: "Project Limit Reached",
+          description: "Free accounts are limited to 1 visual preview. Please upgrade to create more projects.",
+        });
+        return;
+      }
+
       const title = `Project ${new Date().toLocaleDateString()}`;
       const response = await api.post('/projects', { title, description: "New project" });
       if (onNavigate) onNavigate();
       navigate(`/dashboard/studio/${response.data.id}`);
-    } catch (error) {
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error === 'Free plan limit reached'
+        ? "Free accounts are limited to 1 visual preview. Please upgrade to create more projects."
+        : "Failed to create project. Please try again.";
+
       toast({
         variant: "destructive",
-        title: "Failed to create project",
-        description: "Please try again.",
+        title: "Action Blocked",
+        description: errorMsg,
       });
     } finally {
       setIsCreating(false);
