@@ -38,20 +38,6 @@ export default function Subscription() {
 
   const plans = [
     {
-      id: "free",
-      name: "Free",
-      price: "$0",
-      period: "",
-      description: "Get started for free",
-      features: [
-        "1 free video generation",
-        "Kling v3 Engine",
-        "720p export quality",
-        "Up to 60 second durations",
-      ],
-      current: currentPlan === "free",
-    },
-    {
       id: "pro",
       name: "Standard",
       price: "$89",
@@ -256,7 +242,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {currentPlan === "free" ? "Free" : (currentPlan === "custom" ? "Custom" : "Standard")} Plan
+                  {currentPlan === 'pro' ? "Standard" : (currentPlan === 'custom' ? "Custom" : "No Active")} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
@@ -267,7 +253,7 @@ export default function Subscription() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === "free" ? "$0" : (currentPlan === "custom" ? "Custom" : "$89")}
+                  {currentPlan === 'pro' ? "$89" : (currentPlan === 'custom' ? "Custom" : "$0")}
                 </div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
@@ -277,7 +263,7 @@ export default function Subscription() {
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === "free" ? "SD" : "4K"}
+                  {currentPlan === 'pro' || currentPlan === 'custom' ? "4K" : "SD"}
                 </div>
                 <div className="text-xs text-muted-foreground">Video quality</div>
               </div>
@@ -348,45 +334,6 @@ export default function Subscription() {
           ))}
         </div>
       </div>
-
-      {/* Custom Top-up */}
-      <Card variant="glass" className="border-primary/20 bg-primary/5">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-primary" />
-            Custom Credits Top-up
-          </CardTitle>
-          <CardDescription>
-            Pay $50 or more to get custom credits and unlock <b>all features</b> across the platform.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex-1 w-full space-y-2">
-              <label className="text-sm font-medium">Amount (USD)</label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                <input
-                  type="number"
-                  value={customAmount}
-                  onChange={(e) => setCustomAmount(e.target.value)}
-                  min="50"
-                  className="w-full bg-background border border-border rounded-lg py-2 pl-7 pr-3 focus:ring-2 focus:ring-primary/50 outline-none"
-                />
-              </div>
-            </div>
-            <Button
-              variant="hero"
-              className="w-full sm:w-auto mt-6"
-              onClick={handleCustomTopup}
-              disabled={upgrading}
-            >
-              {upgrading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              Checkout Now
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Info card */}
       <Card variant="glass" className="animate-fade-in" style={{ animationDelay: "0.3s" }}>

@@ -47,9 +47,9 @@ export default function CreateFilm() {
   const [credits, setCredits] = useState(0);
   const [userPlan, setUserPlan] = useState<"free" | "base" | "pro" | "elite" | "custom" | null>(null);
   const [isPlanLoading, setIsPlanLoading] = useState(true);
-  const isProUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (credits >= 10);
-  const isEliteUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (credits >= 50);
-  const isBaseUser = userPlan === 'base' || userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom' || (userPlan === 'free' && credits > 0);
+  const isProUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom';
+  const isEliteUser = userPlan === 'elite' || userPlan === 'custom';
+  const isBaseUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom';
   const [scenes, setScenes] = useState<Scene[]>([]);
 
   // Check user's plan on component mount
@@ -451,7 +451,7 @@ export default function CreateFilm() {
                     {!isProUser && (
                       <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                         <Lock className="h-2.5 w-2.5 mr-0.5" />
-                        PRO
+                        STANDARD
                       </Badge>
                     )}
                   </span>
@@ -485,7 +485,7 @@ export default function CreateFilm() {
                         {!isProUser && (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                             <Lock className="h-2.5 w-2.5 mr-0.5" />
-                            PRO
+                            STANDARD
                           </Badge>
                         )}
                       </span>
@@ -496,7 +496,7 @@ export default function CreateFilm() {
                         {!isProUser && (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                             <Lock className="h-2.5 w-2.5 mr-0.5" />
-                            PRO
+                            STANDARD
                           </Badge>
                         )}
                       </span>
@@ -670,7 +670,7 @@ export default function CreateFilm() {
                             {!isProUser && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
-                                PRO
+                                STANDARD
                               </Badge>
                             )}
                           </span>
@@ -714,7 +714,7 @@ export default function CreateFilm() {
                             {!isProUser && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
-                                PRO
+                                STANDARD
                               </Badge>
                             )}
                           </span>
@@ -730,7 +730,7 @@ export default function CreateFilm() {
                             {!isProUser && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
-                                PRO
+                                STANDARD
                               </Badge>
                             )}
                           </span>
@@ -746,7 +746,7 @@ export default function CreateFilm() {
                             {!isProUser && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
-                                PRO
+                                STANDARD
                               </Badge>
                             )}
                           </span>

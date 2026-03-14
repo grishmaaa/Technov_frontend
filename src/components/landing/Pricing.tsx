@@ -6,23 +6,6 @@ import useEmblaCarousel from "embla-carousel-react";
 
 const plans = [
   {
-    name: "Free",
-    price: "$0",
-    period: "",
-    description: "For trying out the platform",
-    features: [
-      "1 free video generation",
-      "Kling v3 Professional Engine",
-      "Gemini Flash Lite Scripting",
-      "720p export quality",
-      "Up to 60 second durations",
-    ],
-    cta: "Get Started",
-    popular: false,
-    demoVideo: "/base.mp4",
-    demoPrompt: "A cozy mountain cabin with smoke rising from the chimney at dusk.",
-  },
-  {
     name: "Standard",
     price: "$89",
     period: "",
@@ -39,25 +22,6 @@ const plans = [
     popular: true,
     demoVideo: "/pro.mp4",
     demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light...",
-  },
-  {
-    name: "Custom",
-    price: "$50+",
-    period: "",
-    description: "Pay as you go credits",
-    features: [
-      "Total 300 sec of creation available",
-      "Kling v3.0 Professional Engine",
-      "Flux Dev Storyboards (25 steps)",
-      "Gemini Pro 3.1 Direction",
-      "4K export quality",
-      "Up to 60 second per project",
-      "Enterprise support",
-    ],
-    cta: "Buy Credits",
-    popular: false,
-    demoVideo: "/elite.mp4",
-    demoPrompt: "Custom video generation tailored for enterprise studios and high-volume creators.",
   },
 ];
 
@@ -173,11 +137,14 @@ export function Pricing() {
         {/* Pricing Slider */}
         <div className="relative max-w-6xl mx-auto group">
           <div className="overflow-hidden cursor-grab active:cursor-grabbing pt-6 pb-10" ref={emblaRef}>
-            <div className="flex -ml-6">
+            <div className={`flex -ml-6 ${plans.length === 1 ? "justify-center" : ""}`}>
               {plans.map((plan, index) => (
                 <div
                   key={plan.name}
-                  className="flex-[0_0_90%] sm:flex-[0_0_80%] md:flex-[0_0_50%] lg:flex-[0_0_33.333%] pl-6"
+                  className={plans.length === 1
+                    ? "flex-[0_0_90%] sm:flex-[0_0_70%] md:flex-[0_0_50%] lg:flex-[0_0_40%] pl-6"
+                    : "flex-[0_0_90%] sm:flex-[0_0_80%] md:flex-[0_0_50%] lg:flex-[0_0_33.333%] pl-6"
+                  }
                 >
                   <div
                     className={`relative flex flex-col h-full p-8 rounded-3xl transition-all duration-700 hover:-translate-y-2 ${plan.popular
@@ -210,37 +177,40 @@ export function Pricing() {
                       ))}
                     </ul>
 
-                    <Button
-                      variant={plan.popular ? "default" : "outline"}
-                      size="lg"
-                      className={`w-full rounded-full transition-all ${plan.popular ? "bg-white text-black hover:bg-neutral-200 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]" : "bg-transparent border-white/10 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300"}`}
-                      asChild
-                    >
-                      <Link to="/signup">{plan.cta}</Link>
-                    </Button>
+                    <div className="mt-auto">
+                      <Button
+                        variant={plan.popular ? "default" : "outline"}
+                        size="lg"
+                        className={`w-full rounded-full transition-all ${plan.popular ? "bg-white text-black hover:bg-neutral-200 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]" : "bg-transparent border-white/10 hover:bg-purple-900/20 hover:border-purple-500/50 hover:text-purple-300"}`}
+                        asChild
+                      >
+                        <Link to="/signup">{plan.cta}</Link>
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Slider Controls */}
-          <div className="flex justify-center gap-4 mt-12 mb-4">
-            <button
-              onClick={scrollPrev}
-              disabled={!prevBtnEnabled}
-              className={`p-3 rounded-full border border-white/10 transition-all ${prevBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </button>
-            <button
-              onClick={scrollNext}
-              disabled={!nextBtnEnabled}
-              className={`p-3 rounded-full border border-white/10 transition-all ${nextBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
-            >
-              <ChevronRight className="h-6 w-6" />
-            </button>
-          </div>
+          {plans.length > 1 && (
+            <div className="flex justify-center gap-4 mt-12 mb-4">
+              <button
+                onClick={scrollPrev}
+                disabled={!prevBtnEnabled}
+                className={`p-3 rounded-full border border-white/10 transition-all ${prevBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+              <button
+                onClick={scrollNext}
+                disabled={!nextBtnEnabled}
+                className={`p-3 rounded-full border border-white/10 transition-all ${nextBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Demo Videos Row - Sleek & Interactive */}

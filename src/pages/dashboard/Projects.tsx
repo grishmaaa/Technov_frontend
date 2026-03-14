@@ -33,9 +33,11 @@ const mapStatus = (state: string | undefined): Project["status"] => {
 const fetchProjects = async (): Promise<Project[]> => {
   try {
     const response = await api.get('/projects');
-    if (!response.data) return [];
+    if (!response.data || !Array.isArray(response.data)) {
+      console.warn("Projects API did not return an array:", response.data);
+      return [];
+    }
 
-    // Map backend response to frontend Project type
     return response.data.map((p: any) => ({
       id: p.id,
       title: p.title,

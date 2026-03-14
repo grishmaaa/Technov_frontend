@@ -69,30 +69,50 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
   };
 
   useEffect(() => {
-    const fetchPlanAndProjects = async () => {
+    const fetchSidebarData = async () => {
+      // 1. Fetch Plan
       try {
-        const [userRes, projectsRes] = await Promise.all([
-          api.get('/auth/me'),
-          api.get('/projects')
-        ]);
-
+        const userRes = await api.get('/auth/me');
         const plan = userRes.data.plan;
-        setUserPlan(plan === 'free' ? "Free" : (plan === 'custom' ? "Custom" : "Standard"));
-        setPlanFeatures(plan === 'free' ? "1 Free video generation" : "300 total seconds/credits");
+        const credits = userRes.data.credits || 0;
 
-        // Show all recent projects in sidebar
+        // Map plan strings to display names
+        const planMap: Record<string, string> = {
+          'free': 'Free',
+          'basic': 'Basic',
+          'pro': 'Standard',
+          'elite': 'Elite',
+          'custom': 'Custom'
+        };
+
+        setUserPlan(planMap[plan] || "No Active Plan");
+
+        if (plan === 'pro') {
+          setPlanFeatures("300 total seconds/credits");
+        } else if (plan === 'free') {
+          setPlanFeatures("0 credits - Subscribe to start");
+        } else {
+          setPlanFeatures(`${credits} credits available`);
+        }
+      } catch (e) {
+        console.error("Failed to fetch user plan", e);
+      }
+
+      // 2. Fetch Projects (separately)
+      try {
+        const projectsRes = await api.get('/projects');
         if (projectsRes.data && Array.isArray(projectsRes.data)) {
           setRecentProjects(projectsRes.data);
         }
       } catch (e) {
-        console.error("Failed to fetch sidebar data", e);
+        console.error("Failed to fetch sidebar projects", e);
       }
     };
 
-    fetchPlanAndProjects();
+    fetchSidebarData();
     // Subscribe to updates
-    const unsubCredits = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchPlanAndProjects);
-    const unsubProject = eventBus.subscribe(EVENTS.PROJECT_UPDATED, fetchPlanAndProjects);
+    const unsubCredits = eventBus.subscribe(EVENTS.CREDITS_UPDATED, fetchSidebarData);
+    const unsubProject = eventBus.subscribe(EVENTS.PROJECT_UPDATED, fetchSidebarData);
     return () => { unsubCredits(); unsubProject(); };
   }, []);
 
