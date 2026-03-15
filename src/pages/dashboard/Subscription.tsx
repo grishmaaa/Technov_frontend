@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Sparkles, Loader2, CreditCard, Zap } from "lucide-react";
+import { Check, Sparkles, Loader2, CreditCard } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
@@ -50,21 +50,6 @@ export default function Subscription() {
         "Up to 60 second per project",
       ],
       current: currentPlan === "pro",
-    },
-    {
-      id: "elite",
-      name: "Elite",
-      price: "$199",
-      period: "",
-      description: "Cinema-grade production",
-      features: [
-        "Total 1000 sec of creation available",
-        "Kling v3.0 Ultra Engine",
-        "60 second project duration",
-        "Priority render queue",
-        "Personalized AI Director guidance",
-      ],
-      current: currentPlan === "elite",
     },
   ];
 
@@ -259,7 +244,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {currentPlan === 'pro' ? "Standard" : (currentPlan === 'elite' ? "Elite" : (currentPlan === 'custom' ? "Custom" : "No Active"))} Plan
+                  {currentPlan === 'pro' ? "Standard" : (currentPlan === 'custom' ? "Custom" : "No Active")} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
@@ -270,7 +255,7 @@ export default function Subscription() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === 'pro' ? "$89" : (currentPlan === 'elite' ? "$199" : (currentPlan === 'custom' ? "Custom" : "$0"))}
+                  {currentPlan === 'pro' ? "$89" : (currentPlan === 'custom' ? "Custom" : "$0")}
                 </div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
@@ -280,7 +265,7 @@ export default function Subscription() {
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === 'pro' || currentPlan === 'elite' || currentPlan === 'custom' ? "4K" : "SD"}
+                  {currentPlan === 'pro' || currentPlan === 'custom' ? "4K" : "SD"}
                 </div>
                 <div className="text-xs text-muted-foreground">Video quality</div>
               </div>
@@ -352,54 +337,73 @@ export default function Subscription() {
         </div>
       </div>
 
-      {/* Custom Credits Top-up */}
+      {/* Custom Top-up Section */}
       <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
-        <h2 className="text-xl font-display font-semibold mb-4">Custom Credits</h2>
-        <Card variant="glass" className="border-primary/20 bg-primary/5">
+        <h2 className="text-xl font-display font-semibold mb-4">Need Specific Credits?</h2>
+        <Card variant="glass" className="overflow-hidden border-primary/20 hover:border-primary/40 transition-all">
+          <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+            <Sparkles className="h-24 w-24 text-primary" />
+          </div>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-primary" />
-              Custom Top-up
-            </CardTitle>
-            <CardDescription>
-              Need more credits? Purchase a custom amount ($50 min).
-              Custom top-ups of $50+ unlock all features.
-            </CardDescription>
+            <CardTitle>Custom Top-up</CardTitle>
+            <CardDescription>Pay only for what you need at $0.22/sec. Minimum $50.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="relative flex-1 max-w-[200px]">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                <input
-                  type="number"
-                  min="50"
-                  value={customAmount}
-                  onChange={(e) => setCustomAmount(e.target.value)}
-                  className="w-full bg-background border border-border rounded-md py-2 pl-7 pr-3 focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  placeholder="50"
-                />
+          <CardContent className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-end gap-4">
+              <div className="flex-1 space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Amount in USD ($)</label>
+                <div className="relative group">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-lg group-hover:text-primary transition-colors">$</span>
+                  <input
+                    type="number"
+                    min="50"
+                    placeholder="50"
+                    value={customAmount}
+                    onChange={(e) => setCustomAmount(e.target.value)}
+                    className="w-full bg-secondary/50 border border-border rounded-xl h-12 pl-8 pr-4 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-lg font-display"
+                  />
+                </div>
               </div>
-              <div className="text-sm text-muted-foreground">
-                ≈ {Math.floor(parseInt(customAmount || "0") * 25)}s creation credits
+              <div className="hidden sm:flex items-center h-12 text-muted-foreground">=</div>
+              <div className="flex-1 space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Total Credits</label>
+                <div className="h-12 flex items-center px-4 bg-primary/10 border border-primary/20 rounded-xl font-display font-bold text-lg text-primary">
+                  {Math.floor(parseInt(customAmount || "0") / 0.22)}s of Video
+                </div>
               </div>
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[50, 100, 250, 500].map((amt) => (
+                <button
+                  key={amt}
+                  onClick={() => setCustomAmount(amt.toString())}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${customAmount === amt.toString()
+                      ? "bg-primary text-white shadow-lg shadow-primary/20"
+                      : "bg-secondary hover:bg-secondary/80 text-muted-foreground"
+                    }`}
+                >
+                  ${amt}
+                </button>
+              ))}
+            </div>
           </CardContent>
-          <CardFooter>
+          <CardFooter className="bg-secondary/10 border-t border-border/50 py-4">
             <Button
-              variant="default"
-              className="w-full sm:w-auto"
+              variant="hero"
+              className="w-full h-12 text-lg focus-ring"
               onClick={handleCustomTopup}
-              disabled={upgrading || parseInt(customAmount) < 50}
+              disabled={upgrading || !customAmount || parseInt(customAmount) < 50}
             >
               {upgrading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Processing...
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                  Generating Secure Checkout...
                 </>
               ) : (
                 <>
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Purchase Credits
+                  <CreditCard className="h-5 w-5 mr-2" />
+                  Purchase Custom Credits
                 </>
               )}
             </Button>
