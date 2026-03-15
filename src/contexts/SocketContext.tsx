@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { eventBus, EVENTS } from '@/lib/events';
 
 interface SocketContextType {
     socket: Socket | null;
@@ -49,6 +50,11 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         newSocket.on('disconnect', () => {
             console.log('Socket disconnected');
             setIsConnected(false);
+        });
+
+        newSocket.on('credits-updated', () => {
+            console.log('Real-time credit update received from server');
+            eventBus.publish(EVENTS.CREDITS_UPDATED);
         });
 
         setSocket(newSocket);

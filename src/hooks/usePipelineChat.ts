@@ -233,6 +233,8 @@ export const usePipelineChat = (projectId: string) => {
                 addAiMessage(`🎬 Scene ${data.sceneNumber} video ready!`, {
                     videoClips: [{ sceneId: '', url: data.videoUrl, sceneNumber: data.sceneNumber }],
                 });
+                // Notify sidebar and credits page to update
+                eventBus.publish(EVENTS.CREDITS_UPDATED);
             } else if (data.type === 'scene-progress') {
                 // Could update a progress indicator
             } else if (data.type === 'final-ready') {
@@ -241,6 +243,7 @@ export const usePipelineChat = (projectId: string) => {
                 });
                 setStage('complete');
                 setIsProcessing(false);
+                eventBus.publish(EVENTS.CREDITS_UPDATED);
             } else if (data.type === 'error') {
                 addAiMessage(`❌ Error: ${data.error}. You can try again.`);
                 setIsProcessing(false);

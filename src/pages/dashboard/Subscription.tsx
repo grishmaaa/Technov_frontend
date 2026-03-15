@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Sparkles, Loader2, CreditCard } from "lucide-react";
+import { Check, Sparkles, Loader2, CreditCard, Zap } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
@@ -51,6 +51,21 @@ export default function Subscription() {
       ],
       current: currentPlan === "pro",
     },
+    {
+      id: "elite",
+      name: "Elite",
+      price: "$199",
+      period: "",
+      description: "Cinema-grade production",
+      features: [
+        "Total 1000 sec of creation available",
+        "Kling v3.0 Ultra Engine",
+        "60 second project duration",
+        "Priority render queue",
+        "Personalized AI Director guidance",
+      ],
+      current: currentPlan === "elite",
+    },
   ];
 
   const handleCustomTopup = async () => {
@@ -85,6 +100,7 @@ export default function Subscription() {
               razorpay_signature: response.razorpay_signature
             });
             toast({ title: "Success!", description: "Credits added and features unlocked." });
+            eventBus.publish(EVENTS.CREDITS_UPDATED);
             window.location.reload();
           } catch (e) {
             toast({ variant: "destructive", title: "Verification Failed" });
@@ -179,6 +195,7 @@ export default function Subscription() {
               items: [{ item_name: data.planName, price: data.amount / 100 }],
             });
             toast({ title: "Success!", description: "Plan upgraded successfully." });
+            eventBus.publish(EVENTS.CREDITS_UPDATED);
             window.location.reload();
           } catch (verifyError) {
             console.error("Verification failed", verifyError);
@@ -242,7 +259,7 @@ export default function Subscription() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  {currentPlan === 'pro' ? "Standard" : (currentPlan === 'custom' ? "Custom" : "No Active")} Plan
+                  {currentPlan === 'pro' ? "Standard" : (currentPlan === 'elite' ? "Elite" : (currentPlan === 'custom' ? "Custom" : "No Active"))} Plan
                 </CardTitle>
                 <CardDescription>Your current subscription</CardDescription>
               </div>
@@ -253,7 +270,7 @@ export default function Subscription() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === 'pro' ? "$89" : (currentPlan === 'custom' ? "Custom" : "$0")}
+                  {currentPlan === 'pro' ? "$89" : (currentPlan === 'elite' ? "$199" : (currentPlan === 'custom' ? "Custom" : "$0"))}
                 </div>
                 <div className="text-xs text-muted-foreground">Plan cost</div>
               </div>
@@ -263,7 +280,7 @@ export default function Subscription() {
               </div>
               <div className="p-3 rounded-lg bg-secondary/30 transition-colors hover:bg-secondary/50">
                 <div className="text-xl sm:text-2xl font-bold">
-                  {currentPlan === 'pro' || currentPlan === 'custom' ? "4K" : "SD"}
+                  {currentPlan === 'pro' || currentPlan === 'elite' || currentPlan === 'custom' ? "4K" : "SD"}
                 </div>
                 <div className="text-xs text-muted-foreground">Video quality</div>
               </div>
@@ -333,6 +350,61 @@ export default function Subscription() {
             </Card>
           ))}
         </div>
+      </div>
+
+      {/* Custom Credits Top-up */}
+      <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
+        <h2 className="text-xl font-display font-semibold mb-4">Custom Credits</h2>
+        <Card variant="glass" className="border-primary/20 bg-primary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Zap className="h-5 w-5 text-primary" />
+              Custom Top-up
+            </CardTitle>
+            <CardDescription>
+              Need more credits? Purchase a custom amount ($50 min).
+              Custom top-ups of $50+ unlock all features.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-4">
+              <div className="relative flex-1 max-w-[200px]">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                <input
+                  type="number"
+                  min="50"
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value)}
+                  className="w-full bg-background border border-border rounded-md py-2 pl-7 pr-3 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  placeholder="50"
+                />
+              </div>
+              <div className="text-sm text-muted-foreground">
+                ≈ {Math.floor(parseInt(customAmount || "0") * 25)}s creation credits
+              </div>
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button
+              variant="default"
+              className="w-full sm:w-auto"
+              onClick={handleCustomTopup}
+              disabled={upgrading || parseInt(customAmount) < 50}
+            >
+              {upgrading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Purchase Credits
+                </>
+              )}
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
 
       {/* Info card */}

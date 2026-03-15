@@ -47,9 +47,9 @@ export default function CreateFilm() {
   const [credits, setCredits] = useState(0);
   const [userPlan, setUserPlan] = useState<"free" | "base" | "pro" | "elite" | "custom" | null>(null);
   const [isPlanLoading, setIsPlanLoading] = useState(true);
-  const isProUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom';
+  const isAtLeastStandard = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom';
   const isEliteUser = userPlan === 'elite' || userPlan === 'custom';
-  const isBaseUser = userPlan === 'pro' || userPlan === 'elite' || userPlan === 'custom';
+  const isStarterTier = !isAtLeastStandard;
   const [scenes, setScenes] = useState<Scene[]>([]);
 
   // Check user's plan on component mount
@@ -406,7 +406,7 @@ export default function CreateFilm() {
                 onValueChange={(value) => {
                   if (value) {
                     // Only allow Pro-locked options if user is Pro
-                    if ((value === "cinematic-epic" || value === "performance-pro") && !isProUser) {
+                    if ((value === "cinematic-epic" || value === "performance-pro") && !isAtLeastStandard) {
                       return;
                     }
                     setProductionStyle(value as typeof productionStyle);
@@ -428,12 +428,12 @@ export default function CreateFilm() {
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="cinematic-epic"
-                  disabled={!isProUser}
+                  disabled={!isAtLeastStandard}
                   className="flex-1 min-w-[140px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground px-4 py-2 rounded-lg border border-border transition-all disabled:opacity-60 disabled:cursor-not-allowed relative"
                 >
                   <span className="flex items-center gap-2">
                     Cinematic Epic
-                    {!isProUser && (
+                    {!isAtLeastStandard && (
                       <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                         <Lock className="h-2.5 w-2.5 mr-0.5" />
                         STANDARD
@@ -443,12 +443,12 @@ export default function CreateFilm() {
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="performance-pro"
-                  disabled={!isProUser}
+                  disabled={!isAtLeastStandard}
                   className="flex-1 min-w-[140px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground px-4 py-2 rounded-lg border border-border transition-all disabled:opacity-60 disabled:cursor-not-allowed relative"
                 >
                   <span className="flex items-center gap-2">
                     Performance Pro
-                    {!isProUser && (
+                    {!isAtLeastStandard && (
                       <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                         <Lock className="h-2.5 w-2.5 mr-0.5" />
                         STANDARD
@@ -466,7 +466,7 @@ export default function CreateFilm() {
                   value={artisticAtmosphere}
                   onValueChange={(v) => {
                     // Prevent selecting PRO-locked options for base users
-                    if (!isProUser && (v === "cyberpunk" || v === "modern-anime" || v === "hand-drawn-sketch")) {
+                    if (!isAtLeastStandard && (v === "cyberpunk" || v === "modern-anime" || v === "hand-drawn-sketch")) {
                       return;
                     }
                     setArtisticAtmosphere(v);
@@ -479,10 +479,10 @@ export default function CreateFilm() {
                     <SelectItem value="photorealistic">Photorealistic</SelectItem>
                     <SelectItem value="film-noir">Film Noir</SelectItem>
                     <SelectItem value="vintage-35mm">Vintage 35mm</SelectItem>
-                    <SelectItem value="cyberpunk" disabled={!isProUser}>
+                    <SelectItem value="cyberpunk" disabled={!isAtLeastStandard}>
                       <span className="flex items-center gap-2">
                         Cyberpunk
-                        {!isProUser && (
+                        {!isAtLeastStandard && (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                             <Lock className="h-2.5 w-2.5 mr-0.5" />
                             STANDARD
@@ -490,10 +490,10 @@ export default function CreateFilm() {
                         )}
                       </span>
                     </SelectItem>
-                    <SelectItem value="modern-anime" disabled={!isProUser}>
+                    <SelectItem value="modern-anime" disabled={!isAtLeastStandard}>
                       <span className="flex items-center gap-2">
                         Modern Anime
-                        {!isProUser && (
+                        {!isAtLeastStandard && (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                             <Lock className="h-2.5 w-2.5 mr-0.5" />
                             STANDARD
@@ -501,10 +501,10 @@ export default function CreateFilm() {
                         )}
                       </span>
                     </SelectItem>
-                    <SelectItem value="hand-drawn-sketch" disabled={!isProUser}>
+                    <SelectItem value="hand-drawn-sketch" disabled={!isAtLeastStandard}>
                       <span className="flex items-center gap-2">
                         Hand-drawn Sketch
-                        {!isProUser && (
+                        {!isAtLeastStandard && (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                             <Lock className="h-2.5 w-2.5 mr-0.5" />
                             STANDARD
@@ -520,14 +520,14 @@ export default function CreateFilm() {
                 <Select
                   value={quality}
                   onValueChange={(v) => setQuality(v as any)}
-                  disabled={!isProUser}
+                  disabled={!isAtLeastStandard}
                 >
-                  <SelectTrigger id="quality" className={`focus-ring ${!isProUser ? "opacity-60 cursor-not-allowed" : ""}`}>
+                  <SelectTrigger id="quality" className={`focus-ring ${!isAtLeastStandard ? "opacity-60 cursor-not-allowed" : ""}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="basic">Basic (Standard)</SelectItem>
-                    {isProUser && (
+                    {isAtLeastStandard && (
                       <>
                         <SelectItem value="standard">Standard HD</SelectItem>
                         <SelectItem value="ultra-cinema">Ultra Cinema</SelectItem>
@@ -543,13 +543,13 @@ export default function CreateFilm() {
                     )}
                   </SelectContent>
                 </Select>
-                {!isProUser && (
+                {!isAtLeastStandard && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1">
                     <Lock className="h-3 w-3" />
                     Upgrade to Standard for more quality options
                   </p>
                 )}
-                {!isEliteUser && isProUser && (
+                {!isEliteUser && isAtLeastStandard && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1">
                     <Lock className="h-3 w-3" />
                     Higher tier features unlocked with Standard
@@ -565,7 +565,7 @@ export default function CreateFilm() {
                 <Label htmlFor="length">Length</Label>
                 {isPlanLoading ? (
                   <Skeleton className="h-10 w-full" />
-                ) : isBaseUser ? (
+                ) : isStarterTier ? (
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <div>
@@ -642,7 +642,7 @@ export default function CreateFilm() {
                 <Select
                   value={contentFocus}
                   onValueChange={(v) => {
-                    if (!isProUser && v === "performance-driven") return;
+                    if (!isAtLeastStandard && v === "performance-driven") return;
                     setContentFocus(v as "pure-visuals" | "balanced-narrative" | "performance-driven");
                   }}
                 >
@@ -662,12 +662,12 @@ export default function CreateFilm() {
                         <span className="text-xs text-muted-foreground">Mix of visuals and short lines</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="performance-driven" disabled={!isProUser}>
+                    <SelectItem value="performance-driven" disabled={!isAtLeastStandard}>
                       <div className="flex items-start gap-2">
                         <div className="flex flex-col">
                           <span className="flex items-center gap-2">
                             Performance Driven (Dialogue Focused)
-                            {!isProUser && (
+                            {!isAtLeastStandard && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
                                 STANDARD
@@ -686,7 +686,7 @@ export default function CreateFilm() {
                 <Select
                   value={visualMood}
                   onValueChange={(v) => {
-                    if (!isProUser && (v === "golden-ethereal" || v === "high-contrast-noir" || v === "hyper-saturated")) return;
+                    if (!isAtLeastStandard && (v === "golden-ethereal" || v === "high-contrast-noir" || v === "hyper-saturated")) return;
                     setVisualMood(v as typeof visualMood);
                   }}
                 >
@@ -706,12 +706,12 @@ export default function CreateFilm() {
                         <span className="text-xs text-muted-foreground">Natural lighting, realistic shadows, high detail</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="golden-ethereal" disabled={!isProUser}>
+                    <SelectItem value="golden-ethereal" disabled={!isAtLeastStandard}>
                       <div className="flex items-start gap-2">
                         <div className="flex flex-col">
                           <span className="flex items-center gap-2">
                             Golden & Ethereal
-                            {!isProUser && (
+                            {!isAtLeastStandard && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
                                 STANDARD
@@ -722,12 +722,12 @@ export default function CreateFilm() {
                         </div>
                       </div>
                     </SelectItem>
-                    <SelectItem value="high-contrast-noir" disabled={!isProUser}>
+                    <SelectItem value="high-contrast-noir" disabled={!isAtLeastStandard}>
                       <div className="flex items-start gap-2">
                         <div className="flex flex-col">
                           <span className="flex items-center gap-2">
                             High-Contrast Noir
-                            {!isProUser && (
+                            {!isAtLeastStandard && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
                                 STANDARD
@@ -738,12 +738,12 @@ export default function CreateFilm() {
                         </div>
                       </div>
                     </SelectItem>
-                    <SelectItem value="hyper-saturated" disabled={!isProUser}>
+                    <SelectItem value="hyper-saturated" disabled={!isAtLeastStandard}>
                       <div className="flex items-start gap-2">
                         <div className="flex flex-col">
                           <span className="flex items-center gap-2">
                             Hyper-Saturated
-                            {!isProUser && (
+                            {!isAtLeastStandard && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary">
                                 <Lock className="h-2.5 w-2.5 mr-0.5" />
                                 STANDARD

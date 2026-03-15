@@ -24,6 +24,7 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
 import { eventBus, EVENTS } from "@/lib/events";
 import { trackEvent, resetPostHog } from "@/lib/posthog";
@@ -45,8 +46,9 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
   const { toast } = useToast();
   const allNavItems = isAdmin ? [...navItems, ...adminItems] : navItems;
 
-  const [userPlan, setUserPlan] = useState<string>("Free");
-  const [planFeatures, setPlanFeatures] = useState<string>("1 Free video generation");
+  const [userPlan, setUserPlan] = useState<string>("Loading...");
+  const [planFeatures, setPlanFeatures] = useState<string>("");
+  const [isLoadingPlan, setIsLoadingPlan] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [recentProjects, setRecentProjects] = useState<{ id: string; title: string }[]>([]);
 
@@ -102,16 +104,25 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
         };
 
         setUserPlan(planMap[plan] || "No Active Plan");
+        // We use a local state or logic to detect admin if needed, 
+        // but for the UI box, we'll just show the plan info.
+        // I'll remove the non-existent setIsAdmin call.
 
         if (plan === 'pro') {
-          setPlanFeatures("300 total seconds/credits");
+          setPlanFeatures("Standard: 300s credits");
+        } else if (plan === 'elite') {
+          setPlanFeatures(`Elite: ${credits}s available`);
         } else if (plan === 'free') {
-          setPlanFeatures("0 credits - Subscribe to start");
+          setPlanFeatures("Subscribe to generate");
+        } else if (plan === 'custom') {
+          setPlanFeatures(`Custom: ${credits}s credits`);
         } else {
           setPlanFeatures(`${credits} credits available`);
         }
       } catch (e) {
         console.error("Failed to fetch user plan", e);
+      } finally {
+        setIsLoadingPlan(false);
       }
 
       // 2. Fetch Projects (separately)
@@ -218,13 +229,24 @@ function SidebarContent({ collapsed = false, onNavigate, isAdmin = false }: { co
       {/* Footer */}
       <div className="p-4 border-t border-sidebar-border space-y-2">
         {!collapsed && (
-          <div className="mb-4 p-3 rounded-lg bg-sidebar-accent/50 border border-sidebar-border transition-colors hover:bg-sidebar-accent/70">
-            <div className="text-xs text-muted-foreground mb-1">Current Plan</div>
-            <div className="font-semibold text-sm">{userPlan}</div>
-            <div className="text-xs text-primary mt-1">{planFeatures}</div>
-            <div className="text-[10px] text-muted-foreground mt-1 opacity-50">
-              Role: {isAdmin ? 'Admin' : 'User'}
-            </div>
+          <div className="mb-4 p-3 rounded-lg bg-sidebar-accent/50 border border-sidebar-border transition-all hover:bg-sidebar-accent/70 hover:border-primary/30 group">
+            {isLoadingPlan ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Updating...</span>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-1">
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Current Plan</div>
+                  <Badge variant="outline" className="text-[9px] h-4 px-1 bg-primary/10 border-primary/20 text-primary">
+                    {isAdmin ? 'Admin' : 'Active'}
+                  </Badge>
+                </div>
+                <div className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">{userPlan}</div>
+                <div className="text-[11px] text-primary/80 font-medium mt-0.5">{planFeatures}</div>
+              </>
+            )}
           </div>
         )}
         <Button

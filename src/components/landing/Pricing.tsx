@@ -6,6 +6,24 @@ import useEmblaCarousel from "embla-carousel-react";
 
 const plans = [
   {
+    name: "Free",
+    price: "$0",
+    period: "",
+    description: "Start your journey",
+    features: [
+      "1 Visual Preview available",
+      "Kling v2.6 Basic Engine",
+      "Flux Schnell Storyboards",
+      "Gemini Flash 2.5 Direction",
+      "SD/720p quality",
+      "Up to 5s per project",
+    ],
+    cta: "Start Free",
+    popular: false,
+    demoVideo: "/basic.mp4",
+    demoPrompt: "A futuristic city street at night, neon lights reflecting on wet pavement...",
+  },
+  {
     name: "Standard",
     price: "$89",
     period: "",
@@ -22,6 +40,24 @@ const plans = [
     popular: true,
     demoVideo: "/pro.mp4",
     demoPrompt: "At golden morning in a quiet village, the camera begins on a calm mountain ridge washed in soft light...",
+  },
+  {
+    name: "Custom",
+    price: "$50+",
+    period: "",
+    description: "Pay for what you need",
+    features: [
+      "Starting at 1250s of credits",
+      "Unlock all Elite features",
+      "Kling v3.0 Ultra Engine",
+      "Flux Pro Storyboards",
+      "Full 4K Ultra Quality",
+      "Priority Rendering",
+    ],
+    cta: "Top Up Credits",
+    popular: false,
+    demoVideo: "/elite.mp4",
+    demoPrompt: "Cinematic close-up of an ancient clockwork mechanism, gears turning with extreme detail...",
   },
 ];
 
@@ -218,7 +254,7 @@ export function Pricing() {
           <p className="text-sm uppercase tracking-widest text-muted-foreground font-medium">Quality Benchmarks</p>
         </div>
         <div id="demo" className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto" style={{ perspective: "1000px" }}>
-          {plans.filter(p => ["Standard"].includes(p.name)).map((plan) => (
+          {plans.map((plan) => (
             <BenchmarkCard key={`${plan.name}-demo`} plan={plan} />
           ))}
         </div>
