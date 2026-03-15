@@ -29,7 +29,7 @@ const plans = [
     period: "top-up",
     description: "Flexible credits as you need",
     features: [
-      "Pay $0.22 per second generated",
+      "Pay $0.50 per second generated",
       "Minimum top-up of $50",
       "Unlock all Elite features (1080p)",
       "Gemini Pro 3.1 Direction",
