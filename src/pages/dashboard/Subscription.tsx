@@ -346,7 +346,7 @@ export default function Subscription() {
           </div>
           <CardHeader>
             <CardTitle>Custom Top-up</CardTitle>
-            <CardDescription>Pay only for what you need at $0.65/sec. Minimum $50.</CardDescription>
+            <CardDescription>Pay only for what you need at $0.30/sec. Minimum $50.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex flex-col sm:flex-row items-end gap-4">
@@ -368,7 +368,7 @@ export default function Subscription() {
               <div className="flex-1 space-y-2">
                 <label className="text-sm font-medium text-muted-foreground">Total Credits</label>
                 <div className="h-12 flex items-center px-4 bg-primary/10 border border-primary/20 rounded-xl font-display font-bold text-lg text-primary">
-                  {Math.floor(parseInt(customAmount || "0") / 0.65)}s of Video
+                  {Math.floor(parseInt(customAmount || "0") / 0.3)}s of Video
                 </div>
               </div>
             </div>

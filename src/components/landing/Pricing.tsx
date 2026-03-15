@@ -29,7 +29,7 @@ const plans = [
     period: "top-up",
     description: "Flexible credits as you need",
     features: [
-      "Pay $0.65 per second generated",
+      "Pay $0.30 per second generated",
       "Minimum top-up of $50",
       "Unlock all Elite features (1080p)",
       "Gemini Pro 3.1 Direction",
@@ -155,14 +155,11 @@ export function Pricing() {
         {/* Pricing Slider */}
         <div className="relative max-w-6xl mx-auto group">
           <div className="overflow-hidden cursor-grab active:cursor-grabbing pt-6 pb-10" ref={emblaRef}>
-            <div className={`flex -ml-6 ${plans.length === 1 ? "justify-center" : ""}`}>
+            <div className="flex -ml-6 justify-center flex-wrap gap-y-6">
               {plans.map((plan, index) => (
                 <div
                   key={plan.name}
-                  className={plans.length === 1
-                    ? "flex-[0_0_90%] sm:flex-[0_0_70%] md:flex-[0_0_50%] lg:flex-[0_0_40%] pl-6"
-                    : "flex-[0_0_90%] sm:flex-[0_0_80%] md:flex-[0_0_50%] lg:flex-[0_0_33.333%] pl-6"
-                  }
+                  className="flex-[0_0_90%] sm:flex-[0_0_80%] md:flex-[0_0_45%] lg:flex-[0_0_35%] pl-6"
                 >
                   <div
                     className={`relative flex flex-col h-full p-8 rounded-3xl transition-all duration-700 hover:-translate-y-2 ${plan.popular
@@ -183,6 +180,9 @@ export function Pricing() {
                       <p className="text-sm text-muted-foreground mt-2 font-light">{plan.description}</p>
                       <div className="mt-6 flex items-baseline gap-1">
                         <span className="text-5xl font-display font-medium tracking-tight">{plan.price}</span>
+                        {plan.period && (
+                          <span className="text-sm text-muted-foreground font-light">{plan.period}</span>
+                        )}
                       </div>
                     </div>
 
@@ -210,25 +210,6 @@ export function Pricing() {
               ))}
             </div>
           </div>
-
-          {plans.length > 1 && (
-            <div className="flex justify-center gap-4 mt-12 mb-4">
-              <button
-                onClick={scrollPrev}
-                disabled={!prevBtnEnabled}
-                className={`p-3 rounded-full border border-white/10 transition-all ${prevBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <button
-                onClick={scrollNext}
-                disabled={!nextBtnEnabled}
-                className={`p-3 rounded-full border border-white/10 transition-all ${nextBtnEnabled ? "bg-white/5 hover:bg-white/10 text-white cursor-pointer" : "bg-white/[0.02] text-white/20 cursor-not-allowed"}`}
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Demo Videos Row - Sleek & Interactive */}
