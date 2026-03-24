@@ -231,14 +231,14 @@ export default function CreateFilm() {
         });
         // Navigate to new ProjectDetail page instead of VideoPlayer
         navigate(`/dashboard/project/${id}`);
-      } else if (status === "FAILED") {
+      } else if (status === "FAILED" || status === "CANCELLED") {
         if (pollingIntervalRef.current) {
           clearInterval(pollingIntervalRef.current);
         }
         toast({
-          variant: "destructive",
-          title: "Rendering failed",
-          description: "There was an error rendering your video.",
+          variant: status === "CANCELLED" ? "default" : "destructive",
+          title: status === "CANCELLED" ? "Generation Stopped" : "Rendering failed",
+          description: status === "CANCELLED" ? "You successfully aborted the generation to save credits." : "There was an error rendering your video.",
         });
         setCurrentStep("scenes");
       }
@@ -297,6 +297,27 @@ export default function CreateFilm() {
         description: error.response?.data?.error || error.message || "Failed to start rendering"
       });
       setCurrentStep("scenes");
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!projectId) return;
+    try {
+      await api.post(`/projects/${projectId}/cancel`);
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+      toast({
+        title: "Stopping Generation...",
+        description: "The AI Director is aborting current tasks.",
+      });
+      // The pollJobStatus will catch the CANCELLED state and move back to scenes
+    } catch (e: any) {
+      toast({
+        variant: "destructive",
+        title: "Stop failed",
+        description: e.response?.data?.error || "Could not stop generation."
+      });
     }
   };
 
@@ -1089,8 +1110,19 @@ export default function CreateFilm() {
               })}
             </div>
 
-            <div className="text-center text-sm text-muted-foreground">
+            <div className="text-center text-sm text-muted-foreground pb-4">
               Estimated time remaining: ~{Math.max(1, Math.ceil((100 - renderProgress) / 10))} minutes
+            </div>
+
+            <div className="flex justify-center pt-2 border-t border-border/50">
+              <Button 
+                variant="outline" 
+                className="text-destructive hover:bg-destructive/10 border-destructive/20 gap-2"
+                onClick={handleCancel}
+              >
+                <Trash2 className="h-4 w-4" />
+                Stop All & Save Credits
+              </Button>
             </div>
           </CardContent>
         </Card>
