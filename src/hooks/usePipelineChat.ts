@@ -83,6 +83,18 @@ export interface PipelineChatState {
 
 // --- Helper ---
 
+// Filter out background/faceless characters that should not be shown in the UI
+const FACELESS_KEYWORDS = ['faceless', 'never seen', 'helmet', 'obscure', 'shadow', 'masked', 'hidden face'];
+const filterVisualLeads = (chars: Character[]): Character[] => {
+    return chars.filter(c => {
+        // If the backend explicitly marked them, respect it
+        if ((c as any).is_visual_lead === false) return false;
+        // Vibe Check: scan role + description for faceless indicators
+        const text = `${c.role || ''} ${c.description || ''}`.toLowerCase();
+        return !FACELESS_KEYWORDS.some(kw => text.includes(kw));
+    });
+};
+
 let msgCounter = 0;
 const genId = () => `msg-${Date.now()}-${++msgCounter}`;
 
@@ -120,7 +132,7 @@ export const usePipelineChat = (projectId: string) => {
                 // Set core state
                 setProjectTitle(data.title || 'Studio');
                 setScenes(data.scenes || []);
-                setCharacters(data.characters || []);
+                setCharacters(filterVisualLeads(data.characters || []));
                 setIngredients(data.assets || []);
                 setWorldLock(data.metadata?.worldLock);
                 setCharacterLock(data.metadata?.characterLock);
@@ -383,11 +395,11 @@ export const usePipelineChat = (projectId: string) => {
 
             // If characters were extracted, store them
             if (data.characters?.length > 0) {
-                setCharacters(data.characters.map((c: any) => ({
+                setCharacters(filterVisualLeads(data.characters.map((c: any) => ({
                     ...c,
                     id: c.id || `char-${Date.now()}-${Math.random()}`,
                     approved: false,
-                })));
+                }))));
             }
         } catch (err: any) {
             const errorMsg = err.response?.data?.details || err.response?.data?.error || err.message;
@@ -469,11 +481,12 @@ export const usePipelineChat = (projectId: string) => {
             const { data } = await api.post(`/pipeline/projects/${projectId}/characters/generate`);
 
             if (data.characters?.length > 0) {
-                setCharacters(data.characters);
+                const leads = filterVisualLeads(data.characters);
+                setCharacters(leads);
                 setStage('characters-review');
                 resolveLoadingMessage(loadingId,
-                    `I've extracted ${data.characters.length} characters from your script and generated portrait references. Review each one — approve, regenerate, or upload your own reference photo.`,
-                    { characters: data.characters }
+                    `I've extracted ${leads.length} characters from your script and generated portrait references. Review each one — approve, regenerate, or upload your own reference photo.`,
+                    { characters: leads }
                 );
             } else {
                 setStage('ingredients-generating');
@@ -500,7 +513,7 @@ export const usePipelineChat = (projectId: string) => {
             const char = characters.find(c => c.id === charId);
             addAiMessage(`✅ ${char?.name || 'Character'} approved.`);
 
-            // Check if all approved
+            // Check if all VISIBLE (visual lead) characters are approved
             const updated = characters.map(c => c.id === charId ? { ...c, approved: true } : c);
             if (updated.every(c => c.approved)) {
                 await approveAllCharactersAndGenerateIngredients();
