@@ -129,7 +129,8 @@ const IngredientsStrip: React.FC<{
     ingredients: { id: string; url: string; state: string; type: string; name: string }[];
     disabled?: boolean;
     onApproveAll?: () => void;
-}> = ({ ingredients, disabled, onApproveAll }) => (
+    onRegenerate?: (id: string) => void;
+}> = ({ ingredients, disabled, onApproveAll, onRegenerate }) => (
     <div className="ingredients-strip">
         <div className="ingredients-strip__frames">
             {ingredients.map((item) => (
@@ -145,6 +146,17 @@ const IngredientsStrip: React.FC<{
                     <Badge variant="outline" className="ingredients-strip__type">
                         {item.type}
                     </Badge>
+                    {onRegenerate && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="ingredients-strip__regen mt-1"
+                            disabled={disabled}
+                            onClick={() => onRegenerate(item.id)}
+                        >
+                            <RefreshCw size={12} /> Regen
+                        </Button>
+                    )}
                 </div>
             ))}
         </div>
@@ -198,6 +210,7 @@ const ChatMessageBubble: React.FC<{
     onApproveCharacter?: (id: string) => void;
     onRegenerateCharacter?: (id: string) => void;
     onApproveIngredients?: () => void;
+    onRegenerateIngredient?: (id: string) => void;
     onGenerateScenes?: () => void;
 }> = ({
     message,
@@ -208,6 +221,7 @@ const ChatMessageBubble: React.FC<{
     onApproveCharacter,
     onRegenerateCharacter,
     onApproveIngredients,
+    onRegenerateIngredient,
     onGenerateScenes
 }) => {
         const isUser = message.role === 'user';
@@ -272,6 +286,7 @@ const ChatMessageBubble: React.FC<{
                                     ingredients={message.ingredients}
                                     disabled={disabled}
                                     onApproveAll={onApproveIngredients}
+                                    onRegenerate={onRegenerateIngredient}
                                 />
                             )}
 
@@ -334,6 +349,7 @@ const ChatStudio: React.FC = () => {
         editScene,
         approveCharacter,
         regenerateCharacter,
+        regenerateIngredient,
         approveIngredientsAndGenerate,
     } = usePipelineChat(projectId || '');
 
@@ -522,6 +538,7 @@ const ChatStudio: React.FC = () => {
                                 ingredients={ingredients}
                                 disabled={userPlan === 'free'}
                                 onApproveAll={approveIngredientsAndGenerate}
+                                onRegenerate={regenerateIngredient}
                             />
                         )}
                     </div>
@@ -588,6 +605,7 @@ const ChatStudio: React.FC = () => {
                                     onApproveCharacter={approveCharacter}
                                     onRegenerateCharacter={regenerateCharacter}
                                     onApproveIngredients={approveIngredientsAndGenerate}
+                                    onRegenerateIngredient={regenerateIngredient}
                                     onGenerateScenes={() => sendMessage("Generate Scenes")}
                                 />
                             ))

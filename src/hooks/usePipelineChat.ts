@@ -597,6 +597,30 @@ export const usePipelineChat = (projectId: string) => {
     }, [projectId, generateIngredients]);
 
     /**
+     * Regenerate a single ingredient (location/prop) image.
+     */
+    const regenerateIngredient = useCallback(async (assetId: string) => {
+        setIsProcessing(true);
+        const loadingId = addLoadingMessage();
+
+        try {
+            const { data } = await api.post(`/pipeline/projects/${projectId}/ingredients/${assetId}/regenerate`);
+
+            // Update the ingredient in local state
+            setIngredients(prev => prev.map(ing =>
+                ing.id === assetId ? { ...ing, url: data.asset.url, state: data.asset.state } : ing
+            ));
+
+            const ingredient = ingredients.find(i => i.id === assetId);
+            resolveLoadingMessage(loadingId, `🔄 Regenerated ${ingredient?.name || 'ingredient'}. How does the new version look?`);
+        } catch (err: any) {
+            resolveLoadingMessage(loadingId, `Regeneration failed: ${err.response?.data?.error || err.message}`);
+        } finally {
+            setIsProcessing(false);
+        }
+    }, [projectId, ingredients, addLoadingMessage, resolveLoadingMessage]);
+
+    /**
      * Approve ingredients → trigger video generation.
      */
     const approveIngredientsAndGenerate = useCallback(async () => {
@@ -714,6 +738,7 @@ export const usePipelineChat = (projectId: string) => {
         approveAllScenes,
         approveCharacter,
         regenerateCharacter,
+        regenerateIngredient,
         approveIngredientsAndGenerate,
         // Direct
         submitScript,
